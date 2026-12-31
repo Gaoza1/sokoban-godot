@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "builtin_002",
+  "source": "builtin",
+  "order": 2,
+  "title": {
+    "zh_CN": "雾桥下的回声",
+    "en": "Echo Beneath the Fog Bridge"
+  },
+  "difficulty": 2,
+  "width": 8,
+  "height": 6,
+  "art_theme": "fog_bridge",
+  "fixture": true,
+  "fixture_note": "M2 flow fixture; replaced by the solver-verified 30-level campaign in M4.",
+  "rows": [
+    "########",
+    "#______#",
+    "#______#",
+    "#__$_._#",
+    "#_@____#",
+    "########"
+  ]
+}

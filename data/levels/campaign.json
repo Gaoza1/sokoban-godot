@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "fixture": true,
+  "fixture_milestone": "M2",
+  "replacement_milestone": "M4",
+  "note": "M2 staged fixture catalog: three levels only. M4 replaces this manifest with the solver-verified 30-level campaign.",
+  "levels": [
+    "builtin_001.json",
+    "builtin_002.json",
+    "builtin_003.json"
+  ]
+}

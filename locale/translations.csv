@@ -52,3 +52,61 @@ STYLE_COLOR_SILVER,液态银,SILVER
 STYLE_COLOR_GAS,煤气灯,GASLIGHT
 STYLE_COLOR_WAX,蜡封,WAX
 STYLE_FOOTER,样张 01 · 真实游戏窗口拍摄 · 无角色形象,FRAME 01 · CAPTURED FROM THE REAL GAME WINDOW · NO CHARACTER ART
+SPLASH_KICKER,一件维多利亚时代的雨夜谜案,A VICTORIAN PUZZLE MYSTERY
+SPLASH_CHAPTER,第一卷 · 煤气灯下的谜案,VOLUME I · A MYSTERY BY GASLIGHT
+SPLASH_LOADING,正在翻开案卷…,Unfolding the case file…
+SPLASH_SKIP,按任意键或点击跳过,PRESS ANY KEY OR CLICK TO SKIP
+MENU_CONTINUE_START,开始调查,OPEN THE FIRST CASE
+MENU_CONTINUE,继续调查,CONTINUE INVESTIGATION
+MENU_REVISIT,重温案卷,REVISIT THE ARCHIVE
+MENU_SELECT,案卷目录,CASE ARCHIVE
+MENU_SETTINGS_DISABLED,设置 · M3 接入,Settings · M3
+MENU_EDITOR_DISABLED,关卡编辑器 · M5 接入,Level editor · M5
+MENU_EXIT,合上案卷并退出,CLOSE THE LEDGER
+MENU_TAGLINE,每一只机关箱，都锁着一段雨夜往事。,"Every cipher crate keeps a secret from a rain-swept night."
+MENU_PROGRESS_FORMAT,%d / %d 已结案,%d / %d CASES CLOSED
+MENU_NOTEBOOK_VOLUME,调查笔记 · 第一卷,INVESTIGATOR'S NOTEBOOK · VOLUME I
+MENU_DISABLED_HINT,灰显条目将在后续里程碑接入。,Muted entries arrive in later milestones.
+MENU_FOOTER,煤气灯案卷 · 推箱子,THE GASLAMP LEDGER · A SOKOBAN MYSTERY
+SELECT_KICKER,案卷目录 · 内置卷宗,CASE ARCHIVE · BUILT-IN FILES
+SELECT_HEADING,选择一宗待解的案件,Choose a case to unfold
+SELECT_PROGRESS_FORMAT,%d / %d 已结案,%d / %d CASES CLOSED
+SELECT_PROGRESS_NONE,尚无结案记录。第一份案卷正等着墨迹未干的签名。,"No cases closed yet. The first file is waiting for its ink to dry."
+SELECT_BACK,返回调查笔记,BACK TO THE LEDGER
+SELECT_LOCKED_HINT,未解锁的案卷不能提前翻阅。,Locked files cannot be opened ahead of time.
+SELECT_LOCKED_FEEDBACK,这宗案卷尚未解封，先完成前一宗调查。,"This file is still sealed. Close the preceding case first."
+SELECT_FIXTURE_NOTE,阶段性卷宗：正式 30 关将在 M4 替换。,Staging archive: the final 30 cases replace these fixtures in M4.
+SELECT_UNLOCK_RULE,完成当前案卷，下一宗才会解封。,Close the current case to unseal the next.
+CARD_CASE_NUMBER,案卷 %02d,CASE %02d
+CARD_STATUS_OPEN,待调查,OPEN
+CARD_STATUS_SEALED,已结案,SEALED
+CARD_STATUS_LOCKED,封存中,LOCKED
+CARD_BEST,最佳 %d 步,BEST %d STEPS
+CARD_NO_BEST,尚无纪录,NO RECORD YET
+PAUSE_KICKER,调查暂歇,INVESTIGATION PAUSED
+PAUSE_HEADING,雨声还在继续。,"The rain keeps falling."
+PAUSE_SUBTITLE,合上这一页之前，案卷会替你记住每一步。,"The case will remember every step while this page rests."
+PAUSE_RESUME,继续调查  Esc,RESUME INVESTIGATION  Esc
+PAUSE_RESTART,重开本页案卷  R,RESTART THIS CASE  R
+PAUSE_SETTINGS_DISABLED,设置 · M3 接入,Settings · M3
+PAUSE_MAIN_MENU,返回调查笔记,RETURN TO THE LEDGER
+PAUSE_CASE_FORMAT,案卷 %02d · %s,CASE %02d · %s
+TOOLTIP_PAUSE,暂停（Esc）,Pause (Esc)
+TOOLTIP_UNDO,撤销一步（Z）,Undo one move (Z)
+TOOLTIP_RESTART,重开本关（R）,Restart this case (R)
+HUD_LEVEL_FORMAT,案卷 %02d,CASE %02d
+HUD_BEST,最佳步数,BEST
+HUD_BEST_NONE,--,--
+WIN_BEST,最佳步数,BEST STEPS
+WIN_NEW_RECORD,新纪录,NEW RECORD
+WIN_RECORD_KEPT,未刷新纪录,RECORD STANDS
+WIN_NEXT,翻到下一宗案卷,TURN TO THE NEXT CASE
+WIN_LEVEL_SELECT,返回案卷目录,BACK TO CASE ARCHIVE
+WIN_MAIN_MENU,返回调查笔记,BACK TO THE LEDGER
+WIN_FINAL_TITLE,全卷调查完成,THE VOLUME IS COMPLETE
+WIN_FINAL_SUMMARY,三宗案卷均已封存。雨夜将翻开新的篇章。,"All three files are sealed. The night turns to a new page."
+NOTICE_FUTURE_VERSION,检测到更新版本的存档。本次以只读模式展开，原文件未被改动。,A newer save was found. This session is read-only and the original file was left untouched.
+NOTICE_BACKUP_RECOVERED,主存档未能读取，已从最近一份完整备份恢复。,The main save could not be read; the latest complete backup was restored.
+NOTICE_CORRUPT_DEFAULT,存档已损坏，原件已另存，现以全新案卷开始。,"The save was damaged and archived. A fresh ledger has been opened."
+NOTICE_LOCALE_MIGRATED,已把旧版语言选择迁入新的案卷存档。,Your earlier language choice was moved into the new save.
+NOTICE_STORAGE_UNAVAILABLE,无法写入存档目录。本次调查以只读方式继续。,The save folder is unavailable. This session continues read-only.

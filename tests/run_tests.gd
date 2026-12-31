@@ -5,7 +5,8 @@ const SUITES: Array[Script] = [
 	preload("res://tests/unit/test_level_definition.gd"),
 	preload("res://tests/unit/test_rule_engine.gd"),
 	preload("res://tests/unit/test_game_session.gd"),
-	preload("res://tests/unit/test_project_contract.gd")
+	preload("res://tests/unit/test_project_contract.gd"),
+	preload("res://tests/unit/test_save_service.gd")
 ]
 
 

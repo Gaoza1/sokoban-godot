@@ -4,9 +4,10 @@ extends Control
 signal undo_requested
 signal restart_requested
 signal ui_feedback_requested
+signal language_toggle_requested
 
-const ROOT_SIZE := Vector2(508.0, 462.0)
-const PAPER_SIZE := Vector2(508.0, 360.0)
+const ROOT_SIZE := Vector2(508.0, 480.0)
+const PAPER_SIZE := Vector2(508.0, 376.0)
 
 var _locale_code: String = "en"
 var _section_label: Label
@@ -16,6 +17,7 @@ var _hint_heading_label: Label
 var _hint_labels: Array[Label] = []
 var _undo_button: Button
 var _restart_button: Button
+var _language_button: Button
 
 
 func _ready() -> void:
@@ -70,6 +72,15 @@ func retranslate(locale_code: String) -> void:
 	for button in [_undo_button, _restart_button]:
 		button.add_theme_font_override("font", heading_font)
 		button.add_theme_font_size_override("font_size", 19 if locale_code.begins_with("zh") else 17)
+	_language_button.text = loc.text("LANG_TOGGLE")
+	_language_button.add_theme_font_override("font", body_font)
+	_language_button.add_theme_font_size_override("font_size", 18)
+	_undo_button.size = _undo_button.get_combined_minimum_size()
+	_restart_button.size = _restart_button.get_combined_minimum_size()
+	_language_button.size = _language_button.get_combined_minimum_size()
+	_undo_button.position = Vector2(50.0, 402.0)
+	_restart_button.position = Vector2(_undo_button.position.x + _undo_button.size.x + ThemeTokens.SPACE_3, 402.0)
+	_language_button.position = Vector2(_restart_button.position.x + _restart_button.size.x + ThemeTokens.SPACE_3, 402.0)
 
 
 func refresh_level_title(level: LevelDefinition, locale_code: String) -> void:
@@ -113,7 +124,7 @@ func _build() -> void:
 	filigree.pivot_offset = Vector2(17.0, 17.0)
 	paper.add_child(filigree)
 
-	_level_title_label = _label(paper, Vector2(52.0, 89.0), Vector2(404.0, 53.0))
+	_level_title_label = _label(paper, Vector2(52.0, 85.0), Vector2(404.0, 69.0))
 	_level_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_level_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
@@ -121,14 +132,15 @@ func _build() -> void:
 	magnifier.texture = load(ThemeTokens.UI_MAGNIFIER) as Texture2D
 	magnifier.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	magnifier.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	magnifier.position = Vector2(49.0, 142.0)
+	magnifier.position = Vector2(49.0, 159.0)
 	magnifier.size = Vector2(52.0, 52.0)
 	magnifier.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	paper.add_child(magnifier)
-	_hint_heading_label = _label(paper, Vector2(108.0, 148.0), Vector2(320.0, 40.0))
+	_hint_heading_label = _label(paper, Vector2(108.0, 163.0), Vector2(320.0, 40.0))
 
-	var hint_positions := [Vector2(82.0, 194.0), Vector2(82.0, 228.0), Vector2(82.0, 277.0)]
-	for position_item: Vector2 in hint_positions:
+	var hint_positions := [Vector2(82.0, 214.0), Vector2(82.0, 248.0), Vector2(82.0, 296.0)]
+	for index in range(hint_positions.size()):
+		var position_item: Vector2 = hint_positions[index]
 		var bullet := ColorRect.new()
 		bullet.color = ThemeTokens.BRASS_DARK
 		bullet.position = position_item + Vector2(-20.0, 12.0)
@@ -136,16 +148,14 @@ func _build() -> void:
 		bullet.rotation = PI * 0.25
 		bullet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		paper.add_child(bullet)
-		var hint := _label(paper, position_item, Vector2(370.0, 46.0))
+		var hint := _label(paper, position_item, Vector2(370.0, 46.0 if index > 0 else 30.0))
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		_hint_labels.append(hint)
 
-	_add_divider(paper, 338.0)
+	_add_divider(paper, 348.0)
 
 	_undo_button = Button.new()
-	_undo_button.position = Vector2(50.0, 386.0)
-	_undo_button.size = Vector2(194.0, 66.0)
 	_undo_button.focus_mode = Control.FOCUS_ALL
 	_undo_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_undo_button.pressed.connect(func() -> void:
@@ -155,8 +165,6 @@ func _build() -> void:
 	add_child(_undo_button)
 
 	_restart_button = Button.new()
-	_restart_button.position = Vector2(260.0, 386.0)
-	_restart_button.size = Vector2(198.0, 66.0)
 	_restart_button.focus_mode = Control.FOCUS_ALL
 	_restart_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_restart_button.pressed.connect(func() -> void:
@@ -164,6 +172,16 @@ func _build() -> void:
 		restart_requested.emit()
 	)
 	add_child(_restart_button)
+
+	_language_button = Button.new()
+	_language_button.focus_mode = Control.FOCUS_ALL
+	_language_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_language_button.pressed.connect(func() -> void:
+		ui_feedback_requested.emit()
+		language_toggle_requested.emit()
+		Bootstrap.locale.toggle_locale()
+	)
+	add_child(_language_button)
 
 
 func _label(parent: Control, label_position: Vector2, label_size: Vector2) -> Label:
@@ -195,7 +213,7 @@ func _draw() -> void:
 	dock.shadow_color = Color(0.02, 0.01, 0.03, 0.55)
 	dock.shadow_size = 5
 	dock.shadow_offset = Vector2(0.0, 3.0)
-	draw_style_box(dock, Rect2(6.0, 374.0, size.x - 12.0, 78.0))
-	draw_line(Vector2(22.0, 378.0), Vector2(size.x - 22.0, 378.0), Color(ThemeTokens.GOLD, 0.50), 1.2)
-	draw_circle(Vector2(16.0, 413.0), 2.5, ThemeTokens.GOLD)
-	draw_circle(Vector2(size.x - 16.0, 413.0), 2.5, ThemeTokens.GOLD)
+	draw_style_box(dock, Rect2(6.0, 390.0, size.x - 12.0, 80.0))
+	draw_line(Vector2(22.0, 394.0), Vector2(size.x - 22.0, 394.0), Color(ThemeTokens.GOLD, 0.50), 1.2)
+	draw_circle(Vector2(16.0, 430.0), 2.5, ThemeTokens.GOLD)
+	draw_circle(Vector2(size.x - 16.0, 430.0), 2.5, ThemeTokens.GOLD)

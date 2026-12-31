@@ -29,17 +29,22 @@ static func build(locale_code: String) -> Theme:
 	var hover := _texture_box(ThemeTokens.UI_BRASS_HOVER, 34, 17)
 	var pressed := _texture_box(ThemeTokens.UI_BRASS_PRESSED, 34, 17)
 	var disabled := _texture_box(ThemeTokens.UI_BRASS_DISABLED, 34, 17)
+	for box in [normal, hover, pressed, disabled]:
+		box.content_margin_left = float(ThemeTokens.BUTTON_PAD_X)
+		box.content_margin_right = float(ThemeTokens.BUTTON_PAD_X)
+		box.content_margin_top = float(ThemeTokens.BUTTON_PAD_Y)
+		box.content_margin_bottom = float(ThemeTokens.BUTTON_PAD_Y)
 	var focus := StyleBoxFlat.new()
 	focus.bg_color = Color(1.0, 0.95, 0.76, 0.06)
 	focus.border_color = ThemeTokens.GOLD_LIGHT
-	focus.set_border_width_all(3)
+	focus.set_border_width_all(2)
 	focus.set_corner_radius_all(18)
 	focus.expand_margin_left = 3.0
 	focus.expand_margin_right = 3.0
 	focus.expand_margin_top = 3.0
 	focus.expand_margin_bottom = 3.0
-	focus.shadow_color = Color(1.0, 0.84, 0.61, 0.26)
-	focus.shadow_size = 8
+	focus.shadow_color = Color(0, 0, 0, 0)
+	focus.shadow_size = 0
 
 	for style_name in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var box: StyleBox = normal

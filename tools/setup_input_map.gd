@@ -8,7 +8,8 @@ const ACTION_KEYS := {
 	"move_left": [KEY_LEFT, KEY_A],
 	"move_right": [KEY_RIGHT, KEY_D],
 	"undo_move": [KEY_Z],
-	"restart_level": [KEY_R]
+	"restart_level": [KEY_R],
+	"pause_game": [KEY_ESCAPE]
 }
 
 

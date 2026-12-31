@@ -107,15 +107,15 @@ func retranslate(locale_code: String) -> void:
 	_settlement_heading.text = loc.text("STYLE_SETTLEMENT")
 	_settlement_heading.add_theme_font_override("font", heading)
 	_settlement_heading.add_theme_font_size_override("font_size", 13)
-	_settlement_heading.add_theme_color_override("font_color", ThemeTokens.GOLD)
+	_settlement_heading.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_settlement_title.text = loc.text("WIN_TITLE")
 	_settlement_title.add_theme_font_override("font", heading)
 	_settlement_title.add_theme_font_size_override("font_size", 22 if locale_code.begins_with("zh") else 19)
-	_settlement_title.add_theme_color_override("font_color", ThemeTokens.PAPER)
+	_settlement_title.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 	_settlement_stats.text = "%s  7    %s  3" % [loc.text("WIN_MOVES"), loc.text("WIN_PUSHES")]
 	_settlement_stats.add_theme_font_override("font", body)
 	_settlement_stats.add_theme_font_size_override("font_size", 13)
-	_settlement_stats.add_theme_color_override("font_color", ThemeTokens.PAPER_AGED)
+	_settlement_stats.add_theme_color_override("font_color", Color(ThemeTokens.PAPER_INK, 0.82))
 
 	_stamp_label.text = loc.text("WIN_STAMP")
 	_stamp_label.add_theme_font_override("font", heading)
@@ -152,8 +152,8 @@ func _build() -> void:
 	_hud.z_index = 3
 	add_child(_hud)
 
-	var palette_paper := _paper(Rect2(28.0, 184.0, 584.0, 154.0))
-	_palette_heading = _free_label(Vector2(48.0, 13.0), Vector2(350.0, 32.0))
+	var palette_paper := _paper(Rect2(28.0, 184.0, 584.0, 162.0))
+	_palette_heading = _free_label(Vector2(52.0, 15.0), Vector2(350.0, 32.0))
 	palette_paper.add_child(_palette_heading)
 	for index in range(PALETTE_SWATCHES.size()):
 		var swatch := Panel.new()
@@ -167,8 +167,8 @@ func _build() -> void:
 		style.shadow_size = 3
 		style.shadow_offset = Vector2(0.0, 2.0)
 		swatch.add_theme_stylebox_override("panel", style)
-		swatch.position = Vector2(48.0 + index * 61.0, 55.0)
-		swatch.size = Vector2(52.0, 46.0)
+		swatch.position = Vector2(52.0 + index * 61.0, 58.0)
+		swatch.size = Vector2(52.0, 44.0)
 		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		palette_paper.add_child(swatch)
 		var gloss := ColorRect.new()
@@ -177,34 +177,34 @@ func _build() -> void:
 		gloss.size = Vector2(42.0, 7.0)
 		gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		swatch.add_child(gloss)
-		var caption := _free_label(Vector2(40.0 + index * 61.0, 108.0), Vector2(68.0, 34.0))
+		var caption := _free_label(Vector2(44.0 + index * 61.0, 110.0), Vector2(68.0, 30.0))
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		palette_paper.add_child(caption)
 		_swatch_labels.append(caption)
 
-	var typography_paper := _paper(Rect2(28.0, 346.0, 380.0, 150.0))
-	_type_heading = _free_label(Vector2(44.0, 11.0), Vector2(310.0, 30.0))
+	var typography_paper := _paper(Rect2(28.0, 354.0, 470.0, 158.0))
+	_type_heading = _free_label(Vector2(52.0, 10.0), Vector2(398.0, 28.0))
 	typography_paper.add_child(_type_heading)
-	_english_title_sample = _free_label(Vector2(42.0, 43.0), Vector2(330.0, 40.0))
+	_english_title_sample = _free_label(Vector2(52.0, 40.0), Vector2(398.0, 38.0))
 	typography_paper.add_child(_english_title_sample)
-	_chinese_sample = _free_label(Vector2(42.0, 85.0), Vector2(330.0, 32.0))
+	_chinese_sample = _free_label(Vector2(52.0, 81.0), Vector2(398.0, 30.0))
 	typography_paper.add_child(_chinese_sample)
-	_latin_sample = _free_label(Vector2(42.0, 119.0), Vector2(330.0, 24.0))
+	_latin_sample = _free_label(Vector2(52.0, 114.0), Vector2(398.0, 23.0))
 	typography_paper.add_child(_latin_sample)
-	var type_gear := _icon(ThemeTokens.UI_GEAR, Rect2(494.0, 381.0, 86.0, 86.0))
+	var type_gear := _icon(ThemeTokens.UI_GEAR, Rect2(530.0, 384.0, 76.0, 76.0))
 	type_gear.modulate = Color(1.0, 1.0, 1.0, 0.82)
 	type_gear.rotation = 0.08
 	add_child(type_gear)
 
-	var buttons_paper := _dark_tray(Rect2(28.0, 504.0, 584.0, 200.0))
-	_buttons_heading = _free_label(Vector2(48.0, 12.0), Vector2(350.0, 32.0))
+	var buttons_paper := _dark_tray(Rect2(28.0, 520.0, 584.0, 184.0))
+	_buttons_heading = _free_label(Vector2(52.0, 15.0), Vector2(350.0, 32.0))
 	buttons_paper.add_child(_buttons_heading)
 	var button_states := ["normal", "hover", "pressed", "disabled"]
 	for index in range(button_states.size()):
 		var button := Button.new()
-		button.position = Vector2(36.0 + index * 132.0, 72.0)
-		button.size = Vector2(126.0, 74.0)
+		button.position = Vector2(36.0 + index * 134.0, 80.0)
+		button.size = Vector2(132.0, 76.0)
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.disabled = button_states[index] == "disabled"
@@ -219,32 +219,32 @@ func _build() -> void:
 	board_paper.add_child(_board_caption)
 
 	_board = preload("res://scenes/components/board_view.tscn").instantiate()
-	_board.position = Vector2(718.0, 260.0)
+	_board.position = Vector2(728.0, 258.0)
 	add_child(_board)
-	_board.setup(_level, 44)
+	_board.setup(_level, 42)
 	_board.z_index = 2
 
 	# A compact production settlement card shares the same fonts, metals and wax seal.
 	var report_plate := Panel.new()
-	report_plate.position = Vector2(682.0, 620.0)
-	report_plate.size = Vector2(420.0, 68.0)
+	report_plate.position = Vector2(682.0, 604.0)
+	report_plate.size = Vector2(420.0, 92.0)
 	report_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var plate_style := StyleBoxFlat.new()
-	plate_style.bg_color = Color(ThemeTokens.NIGHT_DEEP, 0.95)
-	plate_style.border_color = ThemeTokens.BRASS
-	plate_style.set_border_width_all(2)
+	plate_style.bg_color = Color(ThemeTokens.PAPER_AGED, 0.95)
+	plate_style.border_color = Color(ThemeTokens.BRASS_DARK, 0.72)
+	plate_style.set_border_width_all(1)
 	plate_style.set_corner_radius_all(13)
-	plate_style.shadow_color = Color(ThemeTokens.NIGHT_DEEP, 0.42)
+	plate_style.shadow_color = Color(ThemeTokens.NIGHT_DEEP, 0.30)
 	plate_style.shadow_size = 3
 	plate_style.shadow_offset = Vector2(0.0, 2.0)
 	report_plate.add_theme_stylebox_override("panel", plate_style)
 	report_plate.z_index = 3
 	add_child(report_plate)
-	_settlement_heading = _free_label(Vector2(18.0, 3.0), Vector2(300.0, 18.0))
+	_settlement_heading = _free_label(Vector2(24.0, 10.0), Vector2(300.0, 18.0))
 	report_plate.add_child(_settlement_heading)
-	_settlement_title = _free_label(Vector2(18.0, 18.0), Vector2(360.0, 27.0))
+	_settlement_title = _free_label(Vector2(24.0, 29.0), Vector2(360.0, 28.0))
 	report_plate.add_child(_settlement_title)
-	_settlement_stats = _free_label(Vector2(18.0, 45.0), Vector2(350.0, 20.0))
+	_settlement_stats = _free_label(Vector2(24.0, 60.0), Vector2(350.0, 20.0))
 	_settlement_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	report_plate.add_child(_settlement_stats)
 
@@ -288,12 +288,16 @@ func _apply_button_visual(button: Button, state: String) -> void:
 		"disabled":
 			path = ThemeTokens.UI_BRASS_DISABLED
 	var background := UiTheme._texture_box(path, 34, 17)
-	background.content_margin_left = 14.0
-	background.content_margin_right = 14.0
+	var disabled_background := UiTheme._texture_box(ThemeTokens.UI_BRASS_DISABLED, 34, 17)
+	for box in [background, disabled_background]:
+		box.content_margin_left = float(ThemeTokens.BUTTON_PAD_X)
+		box.content_margin_right = float(ThemeTokens.BUTTON_PAD_X)
+		box.content_margin_top = float(ThemeTokens.BUTTON_PAD_Y)
+		box.content_margin_bottom = float(ThemeTokens.BUTTON_PAD_Y)
 	button.add_theme_stylebox_override("normal", background)
 	button.add_theme_stylebox_override("hover", background)
 	button.add_theme_stylebox_override("pressed", background)
-	button.add_theme_stylebox_override("disabled", UiTheme._texture_box(ThemeTokens.UI_BRASS_DISABLED, 34, 17))
+	button.add_theme_stylebox_override("disabled", disabled_background)
 	button.add_theme_color_override("font_color", ThemeTokens.STEEL_LIGHT if state == "disabled" else ThemeTokens.PAPER_INK)
 	button.add_theme_color_override("font_hover_color", ThemeTokens.PAPER_INK)
 	button.add_theme_color_override("font_pressed_color", ThemeTokens.PAPER_INK)

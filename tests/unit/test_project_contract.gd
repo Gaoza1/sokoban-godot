@@ -155,6 +155,26 @@ func run(t: RefCounted) -> void:
 				t.check(not source.contains(token.to_upper()), "no obsolete token %s in %s" % [token, path])
 	)
 
+	t.test("M2 spacing tokens and component content margins protect text from ornament", func() -> void:
+		t.equal(ThemeTokens.SPACE_1, 4, "space 4")
+		t.equal(ThemeTokens.SPACE_2, 8, "space 8")
+		t.equal(ThemeTokens.SPACE_3, 16, "space 16")
+		t.equal(ThemeTokens.SPACE_4, 24, "space 24")
+		t.equal(ThemeTokens.SPACE_5, 32, "space 32")
+		t.check(ThemeTokens.MIN_BODY_FONT_SIZE >= 14, "body text minimum at least 14")
+		t.check(ThemeTokens.MIN_SECONDARY_FONT_SIZE >= 12, "secondary text minimum at least 12")
+		var theme := UiTheme.build("en")
+		for state in ["normal", "hover", "pressed", "disabled"]:
+			var style := theme.get_stylebox(state, "Button")
+			t.check(style.content_margin_left >= 24.0 and style.content_margin_right >= 24.0, "%s button horizontal padding >= 24 (%.1f / %.1f)" % [state, style.content_margin_left, style.content_margin_right])
+			t.check(style.content_margin_top >= 12.0 and style.content_margin_bottom >= 12.0, "%s button vertical padding >= 12 (%.1f / %.1f)" % [state, style.content_margin_top, style.content_margin_bottom])
+		for type_name in ["Panel", "PanelContainer"]:
+			var paper := theme.get_stylebox("panel", type_name)
+			t.check(paper.content_margin_left >= 24.0 and paper.content_margin_right >= 24.0 and paper.content_margin_top >= 24.0 and paper.content_margin_bottom >= 24.0, "%s four-side padding >= 24" % type_name)
+		t.check(ResourceLoader.exists("res://scripts/ui/notebook_sheet.gd"), "reusable notebook sheet component exists")
+		t.check(ResourceLoader.exists("res://scenes/ui/pause_overlay.tscn"), "pause overlay scene exists")
+	)
+
 
 func _collect_gd(root_path: String, output: Array[String]) -> void:
 	var directory := DirAccess.open(root_path)

@@ -1,12 +1,6 @@
 extends RefCounted
 
-# Reusable window capture and headless smoke driver used by the main scene.
-# Invoke through:
-#   godot --headless --path . -- --smoke --locale=zh_CN
-#   godot --path . --windowed -- --capture=artifacts/m1/screens --locale=zh_CN
-#   godot --path . --windowed -- --style-frame=docs/art/style_frame.png --locale=zh_CN
-
-const TELEMETRY := {"captures": []}
+# M2 headless flow smoke and real-window capture driver for the main scene.
 
 var _smoke_failures: int = 0
 
@@ -16,107 +10,245 @@ func run(main: Control, arguments: PackedStringArray) -> void:
 	if not style_path.is_empty():
 		await _run_style_frame(main, style_path)
 		return
-	if arguments.has("--smoke") and _value(arguments, "--capture=").is_empty():
+	if (arguments.has("--smoke") or arguments.has("--smoke-locale-toggle")) and _value(arguments, "--capture=").is_empty():
 		await _run_smoke(main, arguments)
 		return
 	var capture_dir := _value(arguments, "--capture=")
 	if not capture_dir.is_empty():
-		await _run_capture_suite(main, capture_dir, arguments.has("--smoke"))
-		return
+		await _run_capture_suite(main, capture_dir, arguments)
 
 
 func _run_smoke(main: Control, arguments: PackedStringArray) -> void:
-	var game: GameplayController = main._gameplay
-	await _settle(main, 4)
-	var initial: Dictionary = game.snapshot_state()
-	_expect(initial.steps == 0 and initial.pushes == 0 and initial.goals == 2, "initial counters and goals")
-	# Drive the real InputMap with physical key events (S then Z) to prove undo is wired.
-	await _press_physical_key(main, KEY_S)
-	_expect(game.session.state.steps == 1 and game.session.state.pushes == 1, "physical S performs one push")
-	_expect(game.board_view.is_animating(), "movement Tween is still running immediately after logic update")
-	await _press_physical_key(main, KEY_Z)
-	_expect(game.session.state.steps == 0 and game.session.state.pushes == 0, "physical Z interrupts animation and restores counters")
-	# WASD path: S S A W D = 5 steps, 2 pushes, one crate still waiting.
-	for key_code in [KEY_S, KEY_S, KEY_A, KEY_W, KEY_D]:
-		await _press_physical_key(main, key_code)
-	var progress: Dictionary = game.snapshot_state()
-	_expect(progress.steps == 5 and progress.pushes == 2 and progress.on_goals == 1, "progress snapshot is 5 steps / 2 pushes / 1 sealed")
-	await _press_physical_key(main, KEY_R)
-	_expect(game.session.state.steps == 0 and game.session.state.pushes == 0 and game.session.history_size() == 0, "physical R restarts and clears history")
-	# Mix WASD and an arrow key for the full seven-step solution.
-	for key_code in [KEY_S, KEY_S, KEY_A, KEY_W, KEY_D, KEY_S, KEY_DOWN]:
-		await _press_physical_key(main, key_code)
-	_expect(game.session.completed(), "scripted sequence wins")
-	await main.get_tree().create_timer(ThemeTokens.PUSH_DURATION + 0.16).timeout
-	_expect(game.victory.visible, "victory panel appears after push settles")
-	var won: Dictionary = game.snapshot_state()
-	_expect(won.steps == 7 and won.pushes == 3 and won.on_goals == 2, "won snapshot is 7 steps / 3 pushes / 2 sealed")
-	_expect(game.audio.has_all_streams(), "all generated SFX and BGM resources are loaded")
+	var started_ms := Time.get_ticks_msec()
+	_expect(main.current_route() == &"splash", "main starts on splash")
+	var splash := main.current_screen() as SplashScreen
+	_expect(splash != null and not splash._done, "splash is active")
+	var arrived := await _wait_route(main, &"main_menu", 420)
+	_expect(arrived, "splash auto-routes to main menu")
+	var splash_elapsed := Time.get_ticks_msec() - started_ms
+	print("M2_SMOKE_SPLASH_AUTO elapsed_ms=%d" % splash_elapsed)
+	_expect(splash_elapsed >= 850, "splash stays visible for about one second")
+
+	var menu := main.current_screen() as MainMenuScreen
+	_expect(menu != null, "main menu installed")
+	_expect(menu._continue_button.text == Loc.text("MENU_CONTINUE_START"), "fresh save shows start label")
+	_expect(menu._settings_button.disabled and menu._editor_button.disabled, "unimplemented entries are disabled, not dead")
+	_expect(menu._continue_button.has_focus(), "primary menu button receives keyboard focus")
+	menu._continue_button.pressed.emit()
+	_expect(await _wait_route(main, &"gameplay", 180), "continue opens gameplay")
+	var game: GameplayController = main.current_gameplay()
+	_expect(game != null and game.level_id == "builtin_001", "fresh continue opens level 1")
+	_expect(game.current_best_steps() == 0, "fresh best is empty")
+
+	# Pause modal must block movement, undo and restart and preserve exact state.
+	await _press_key(main, KEY_S)
+	_expect(game.session.state.steps == 1 and game.session.state.pushes == 1, "S performs first push")
+	await _press_key(main, KEY_ESCAPE)
+	_expect(game.is_paused() and game.pause_overlay.visible, "Esc opens pause modal")
+	var paused_before: Dictionary = game.snapshot_state()
+	for blocked_key in [KEY_A, KEY_Z, KEY_R, KEY_S]:
+		await _press_key(main, blocked_key)
+	_expect(_same_state(paused_before, game.snapshot_state()), "paused modal blocks move/undo/restart keys")
+	await _press_key(main, KEY_ESCAPE)
+	_expect(not game.is_paused() and not game.pause_overlay.visible, "second Esc resumes")
+	_expect(_same_state(paused_before, game.snapshot_state(), false), "resume returns same state")
+
+	# Pause restart and pause main-menu actions are real UI buttons.
+	await _press_key(main, KEY_ESCAPE)
+	_expect(game.is_paused(), "pause reopened for button actions")
+	game.pause_overlay._restart_button.pressed.emit()
+	await _settle(main, 3)
+	_expect(not game.is_paused() and game.session.state.steps == 0 and game.session.history_size() == 0, "pause restart closes modal and clears state")
+	await _press_key(main, KEY_ESCAPE)
+	game.pause_overlay._menu_button.pressed.emit()
+	_expect(await _wait_route(main, &"main_menu", 180), "pause return-to-menu routes")
+	menu = main.current_screen() as MainMenuScreen
+	menu._continue_button.pressed.emit()
+	_expect(await _wait_route(main, &"gameplay", 180), "continue reopens current case from menu")
+	game = main.current_gameplay()
+	_expect(game.level_id == "builtin_001" and game.session.state.steps == 0 and not game.is_paused(), "pause modal is gone and fresh case state restored")
+
+	await _press_key(main, KEY_R)
+	_expect(game.session.state.steps == 0 and game.session.history_size() == 0, "R restarts after resume")
+	await _play_keys(main, [KEY_S, KEY_S, KEY_A, KEY_W, KEY_D, KEY_S, KEY_DOWN])
+	await _wait_victory(main, game)
+	_expect(game.victory.visible and game.victory._new_record, "first clear shows new-record victory report")
+	_expect(game.victory._record_label.text == Loc.text("WIN_NEW_RECORD"), "new-record text is localized")
+	_expect(game.app.get("saves").best_steps("builtin_001") == 7, "7-step best persisted")
+	_expect(game.app.get("saves").completed_count() == 1, "only real completion recorded")
+	_expect(game.pending_next_level_id() == "builtin_002", "next fixture unlocked")
+
+	# Replay uses the modal button, keeps best=7 equal, and reports that no new record was set.
+	game.victory._replay_button.pressed.emit()
+	await _settle(main, 3)
+	_expect(not game.victory.visible and game.session.state.steps == 0, "victory replay restarts same case")
+	await _play_keys(main, [KEY_S, KEY_S, KEY_A, KEY_W, KEY_D, KEY_S, KEY_DOWN])
+	await _wait_victory(main, game)
+	_expect(game.victory.visible and not game.victory._new_record and game.app.get("saves").best_steps("builtin_001") == 7, "equal replay keeps record")
+	_expect(game.victory._record_label.text == Loc.text("WIN_RECORD_KEPT"), "record-stands text is localized")
+	game.victory._select_button.pressed.emit()
+	_expect(await _wait_route(main, &"level_select", 180), "victory return-to-archive routes")
+	var victory_select := main.current_screen() as LevelSelectScreen
+	_expect(victory_select != null and victory_select._cards[0]._completed and victory_select._cards[0]._best == 7 and victory_select._cards[1]._unlocked and not victory_select._cards[2]._unlocked, "archive reflects sealed / open / locked states")
+	victory_select._cards[1].pressed.emit()
+	_expect(await _wait_route(main, &"gameplay", 180), "unlocked second card routes")
+	var game2: GameplayController = main.current_gameplay()
+	_expect(game2 != null and game2.level_id == "builtin_002", "level 2 opens from archive")
+	_expect(game2.session.state.steps == 0 and game2.session.state.pushes == 0, "level 2 starts at zero")
+	await _play_keys(main, [KEY_W, KEY_D, KEY_D])
+	await _wait_victory(main, game2)
+	_expect(game2.victory.visible and game2.app.get("saves").best_steps("builtin_002") == 3, "level 2 best 3")
+	game2.victory._menu_button.pressed.emit()
+	_expect(await _wait_route(main, &"main_menu", 180), "victory return-to-menu routes")
+	menu = main.current_screen() as MainMenuScreen
+	_expect(menu._continue_button.text == Loc.text("MENU_CONTINUE"), "partial progress uses continue label")
+	menu._continue_button.pressed.emit()
+	_expect(await _wait_route(main, &"gameplay", 180), "continue after two clears routes")
+	var game3: GameplayController = main.current_gameplay()
+	_expect(game3 != null and game3.level_id == "builtin_003", "continue loads final fixture")
+	await _play_keys(main, [KEY_D, KEY_D])
+	await _wait_victory(main, game3)
+	_expect(game3.victory.visible and not game3.victory._has_next, "final fixture shows volume completion")
+	_expect(game3.victory._title_label.text == Loc.text("WIN_FINAL_TITLE"), "final summary title")
+	_expect(game3.pending_next_level_id().is_empty(), "final has no next level")
+	_expect(game3.app.get("saves").best_steps("builtin_003") == 2, "level 3 best 2")
+	_expect(game3.app.get("saves").next_playable_level().is_empty(), "campaign complete")
+	game3.victory._next_button.pressed.emit()
+	_expect(await _wait_route(main, &"level_select", 180), "final primary action returns to archive")
+	var select := main.current_screen() as LevelSelectScreen
+	_expect(select != null and select._cards.size() == 3, "three fixture cards shown")
+	select._back_button.pressed.emit()
+	_expect(await _wait_route(main, &"main_menu", 180), "archive back returns to menu")
+	menu = main.current_screen() as MainMenuScreen
+	_expect(menu._continue_button.text == Loc.text("MENU_REVISIT"), "all-complete primary action revisits archive")
+
+	# A second navigation requested during fade-out is rejected synchronously.
+	var routes_before: int = main.route_count()
+	var rejected_before: int = main.rejected_transition_requests()
+	main.call_deferred("navigate", &"level_select", {})
+	for index in range(10):
+		if main.is_transitioning():
+			break
+		await main.get_tree().process_frame
+	main.navigate(&"main_menu", {})
+	_expect(main.is_transitioning() and main.rejected_transition_requests() == rejected_before + 1, "duplicate transition request rejected")
+	_expect(await _wait_route(main, &"level_select", 180), "first navigation wins")
+	_expect(main.current_route() == &"level_select", "first navigation wins")
+	_expect(main.route_count() == routes_before + 1, "duplicate did not create a second screen")
+
+	# Persistence after "restart": a brand-new service reads the same isolated disk.
+	var saves: SaveService = main._app.get("saves")
+	var reloaded := SaveService.new(saves.storage_root, (main._app.get("catalog") as LevelCatalog).ids())
+	_expect(reloaded.load_save(), "new SaveService instance loads persisted disk")
+	_expect(reloaded.completed_count() == 3 and reloaded.best_steps("builtin_001") == 7 and reloaded.best_steps("builtin_002") == 3 and reloaded.best_steps("builtin_003") == 2, "all progress restored after reload")
+	_expect(reloaded.next_playable_level().is_empty(), "reloaded campaign remains complete")
 	if arguments.has("--smoke-locale-toggle"):
 		var before_locale := String(Bootstrap.locale.current_locale)
-		game.hud._language_button.pressed.emit()
+		await main.navigate(&"gameplay", {"level_id": "builtin_001"})
 		await _settle(main, 3)
-		var after_locale := String(Bootstrap.locale.current_locale)
-		var preference_path := ProjectSettings.globalize_path("user://preferences.cfg")
-		var persisted := FileAccess.file_exists(preference_path)
-		_expect(after_locale != before_locale, "language button switches locale immediately")
-		_expect(persisted, "manual language choice writes user preference")
-		print("LOCALE_TOGGLE_PERSIST before=%s after=%s persisted=%s path=%s" % [before_locale, after_locale, str(persisted), preference_path])
-	print("SMOKE_OK scene=main locale=%s steps=%d pushes=%d goals=%d/%d victory_panel=%s audio_streams=%s animation_running=%s" % [
-		Bootstrap.locale.current_locale, won.steps, won.pushes, won.on_goals, won.goals,
-		str(game.victory.visible), str(game.audio.has_all_streams()), str(game.board_view.is_animating())
-	])
+		var locale_game: GameplayController = main.current_gameplay()
+		locale_game.notes._language_button.pressed.emit()
+		await _settle(main, 4)
+		var changed_locale := String(Bootstrap.locale.current_locale)
+		_expect(changed_locale != before_locale, "visible gameplay language button switches locale immediately")
+		var locale_reloaded := SaveService.new(saves.storage_root, (main._app.get("catalog") as LevelCatalog).ids())
+		_locale_expect(locale_reloaded.load_save(), "reloaded locale save")
+		_expect(String(locale_reloaded.get_setting("language")) == changed_locale, "language preference persisted in save.json")
+		print("M2_LOCALE_PERSIST before=%s after=%s path=%s" % [before_locale, changed_locale, saves.storage_root.path_join("save.json")])
+	if _smoke_failures == 0:
+		print("M2_SMOKE_OK route=%s completed=%d best=[%d,%d,%d] transitions=%d" % [
+			String(main.current_route()), reloaded.completed_count(), reloaded.best_steps("builtin_001"),
+			reloaded.best_steps("builtin_002"), reloaded.best_steps("builtin_003"), main.route_count()
+		])
 	await _quit(main, 1 if _smoke_failures > 0 else 0)
 
 
-func _run_capture_suite(main: Control, requested_dir: String, also_smoke: bool) -> void:
+func _run_capture_suite(main: Control, requested_dir: String, _arguments: PackedStringArray) -> void:
 	var output_dir := _resolve_path(requested_dir)
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(output_dir)
 	if mkdir_error != OK and mkdir_error != ERR_ALREADY_EXISTS:
 		push_error("Cannot create capture directory %s: %s" % [output_dir, error_string(mkdir_error)])
 		await _quit(main, 1)
 		return
-	var game: GameplayController = main._gameplay
-	var loc := main.get_node("/root/Loc")
 	var records: Array[Dictionary] = []
+	var loc := main.get_node("/root/Loc")
+	loc.set_locale("zh_CN", false)
+	var splash := main.current_screen() as SplashScreen
+	if splash != null:
+		splash.set_process(false)
+	await _settle(main, 6)
+	await _append_capture(main, output_dir, "01_splash_zh.png", records)
+	if splash != null:
+		splash._complete()
+	_expect(await _wait_route(main, &"main_menu", 180), "capture reaches menu")
 	await _settle(main, 8)
-	await _append_capture(main, output_dir, "01_initial_zh.png", records)
-	await _settle(main, 2)
-
+	await _append_capture(main, output_dir, "02_main_menu_zh.png", records)
 	loc.set_locale("en", false)
+	await _settle(main, 6)
+	await _append_capture(main, output_dir, "03_main_menu_en.png", records)
+	loc.set_locale("zh_CN", false)
+	await _settle(main, 5)
+
+	var menu := main.current_screen() as MainMenuScreen
+	menu._select_button.pressed.emit()
+	_expect(await _wait_route(main, &"level_select", 180), "capture menu opens archive")
+	await _settle(main, 8)
+	await _append_capture(main, output_dir, "04_select_initial_zh.png", records)
+	var select := main.current_screen() as LevelSelectScreen
+	select._cards[1].pressed.emit()
+	await _settle(main, 5)
+	_expect(main.current_route() == &"level_select" and select.is_locked_feedback_visible(), "locked card gives non-blocking feedback and stays on archive")
+	await _append_capture(main, output_dir, "05_select_locked_feedback_zh.png", records)
+	select._cards[0].pressed.emit()
+	_expect(await _wait_route(main, &"gameplay", 180), "unlocked card opens level 1")
+	await _settle(main, 8)
+	var game: GameplayController = main.current_gameplay()
+	await _press_key(main, KEY_S)
+	await _press_key(main, KEY_S)
+	await main.get_tree().create_timer(0.16).timeout
+	await _press_key(main, KEY_ESCAPE)
+	await main.get_tree().create_timer(0.20).timeout
+	await _settle(main, 8)
+	_expect(game.is_paused() and game.pause_overlay.visible, "capture pause modal visible")
+	await _append_capture(main, output_dir, "06_pause_zh.png", records)
+	await _press_key(main, KEY_ESCAPE)
 	await _settle(main, 4)
-	await _append_capture(main, output_dir, "02_initial_en.png", records)
+	await _play_keys(main, [KEY_A, KEY_W, KEY_D, KEY_S, KEY_DOWN])
+	await _wait_victory(main, game)
+	await _settle(main, 8)
+	_expect(game.victory.visible and game.victory._new_record, "capture victory shows new record")
+	await _append_capture(main, output_dir, "07_victory_record_zh.png", records)
+	loc.set_locale("en", false)
+	await _settle(main, 6)
+	await _append_capture(main, output_dir, "08_victory_record_en.png", records)
+	loc.set_locale("zh_CN", false)
+	await _settle(main, 5)
+	game.victory._next_button.pressed.emit()
+	_expect(await _wait_route(main, &"gameplay", 180), "capture next routes to level 2")
+	await _settle(main, 8)
+	var next_game: GameplayController = main.current_gameplay()
+	_expect(next_game != null and next_game.level_id == "builtin_002" and next_game.session.state.steps == 0, "next fixture starts clean")
+	await _append_capture(main, output_dir, "09_next_level_zh.png", records)
+	loc.set_locale("en", false)
+	await _settle(main, 6)
+	await _append_capture(main, output_dir, "10_next_level_en.png", records)
+	# Visual-only longest-title check; opening from the archive remains gated by SaveService.
+	await main.navigate(&"gameplay", {"level_id": "builtin_003"})
+	await _settle(main, 8)
+	await _append_capture(main, output_dir, "11_level3_hud_en.png", records)
+	loc.set_locale("zh_CN", false)
+	await _settle(main, 6)
+	await main.navigate(&"level_select", {})
+	await _settle(main, 8)
+	await _append_capture(main, output_dir, "12_select_progress_zh.png", records)
+	loc.set_locale("en", false)
+	await _settle(main, 6)
+	await _append_capture(main, output_dir, "13_select_progress_en.png", records)
 	loc.set_locale("zh_CN", false)
 	await _settle(main, 4)
 
-	# Fixed operation: push twice, take a short walking detour, then return above the final crate.
-	for direction in [Vector2i.DOWN, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT]:
-		game.perform_direction(direction)
-	await main.get_tree().create_timer(0.18).timeout
-	await _settle(main, 3)
-	var progress: Dictionary = game.snapshot_state()
-	if progress.steps != 5 or progress.pushes != 2 or progress.on_goals != 1:
-		push_error("Capture progress snapshot mismatch: %s" % str(progress))
-		await _quit(main, 1)
-		return
-	await _append_capture(main, output_dir, "03_progress_zh.png", records)
-
-	game.perform_direction(Vector2i.DOWN)
-	game.perform_direction(Vector2i.DOWN)
-	await main.get_tree().create_timer(ThemeTokens.PUSH_DURATION + 0.26).timeout
-	await _settle(main, 4)
-	if not game.victory.visible or not game.session.completed():
-		push_error("Victory panel did not become visible during capture")
-		await _quit(main, 1)
-		return
-	await _append_capture(main, output_dir, "04_victory_zh.png", records)
-
-	loc.set_locale("en", false)
-	await _settle(main, 5)
-	await _append_capture(main, output_dir, "05_victory_en.png", records)
-
 	var manifest := {
-		"suite": "m1_gaslamp_vertical_slice",
+		"suite": "m2_full_flow",
 		"engine": String(Engine.get_version_info().get("string", "")),
 		"renderer": RenderingServer.get_current_rendering_method(),
 		"window_size": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
@@ -125,15 +257,13 @@ func _run_capture_suite(main: Control, requested_dir: String, also_smoke: bool) 
 	var manifest_path := output_dir.path_join("manifest.json")
 	var file := FileAccess.open(manifest_path, FileAccess.WRITE)
 	if file == null:
-		push_error("Could not write capture manifest")
+		push_error("Could not write M2 manifest")
 		await _quit(main, 1)
 		return
 	file.store_string(JSON.stringify(manifest, "  "))
 	file.close()
-	print("CAPTURE_SUITE_OK dir=%s captures=%d manifest=%s" % [output_dir, records.size(), manifest_path])
-	if also_smoke:
-		print("CAPTURE_SMOKE_STATE steps=%d pushes=%d on_goals=%d won=%s" % [game.session.state.steps, game.session.state.pushes, game.session.state.boxes_on_goals(), str(game.session.completed())])
-	await _quit(main, 0)
+	print("M2_CAPTURE_SUITE_OK dir=%s captures=%d manifest=%s" % [output_dir, records.size(), manifest_path])
+	await _quit(main, 1 if _smoke_failures > 0 else 0)
 
 
 func _run_style_frame(main: Control, requested_path: String) -> void:
@@ -161,12 +291,12 @@ func _append_capture(main: Control, output_dir: String, filename: String, record
 	await RenderingServer.frame_post_draw
 	var image := main.get_viewport().get_texture().get_image()
 	if image.is_empty():
-		push_error("Captured an empty viewport for %s" % filename)
+		_expect(false, "empty capture %s" % filename)
 		return
 	var path := output_dir.path_join(filename)
 	var save_error := image.save_png(path)
 	if save_error != OK:
-		push_error("save_png failed for %s: %s" % [path, error_string(save_error)])
+		_expect(false, "save_png failed for %s" % filename)
 		return
 	var bytes := FileAccess.get_file_as_bytes(path).size()
 	var sha := FileAccess.get_sha256(path)
@@ -174,30 +304,12 @@ func _append_capture(main: Control, output_dir: String, filename: String, record
 	print("CAPTURE_OK file=%s size=%dx%d bytes=%d sha256=%s save_error=%s" % [filename, image.get_width(), image.get_height(), bytes, sha, str(save_error)])
 
 
-func _settle(main: Control, frames: int) -> void:
-	for index in range(frames):
-		await main.get_tree().process_frame
-	if DisplayServer.get_name() != "headless":
-		await RenderingServer.frame_post_draw
+func _play_keys(main: Control, keys: Array) -> void:
+	for key_code: Key in keys:
+		await _press_key(main, key_code)
 
 
-func _quit(main: Control, exit_code: int) -> void:
-	if main._gameplay != null and main._gameplay.audio != null:
-		main._gameplay.audio.shutdown()
-	# Give the audio server's mixing thread time to release stopped playback voices.
-	await main.get_tree().create_timer(0.30).timeout
-	await main.get_tree().process_frame
-	main.get_tree().quit(exit_code)
-
-
-func _expect(condition: bool, label: String) -> void:
-	if not condition:
-		_smoke_failures += 1
-		push_error("SMOKE_ASSERTION_FAILED %s" % label)
-		print("SMOKE_ASSERTION_FAILED %s" % label)
-
-
-func _press_physical_key(main: Control, key_code: Key) -> void:
+func _press_key(main: Control, key_code: Key) -> void:
 	var press := InputEventKey.new()
 	press.physical_keycode = key_code
 	press.pressed = true
@@ -208,6 +320,61 @@ func _press_physical_key(main: Control, key_code: Key) -> void:
 	release.pressed = false
 	Input.parse_input_event(release)
 	await main.get_tree().process_frame
+
+
+func _wait_route(main: Control, route: StringName, max_frames: int = 240) -> bool:
+	for index in range(max_frames):
+		if main.current_route() == route and not main.is_transitioning():
+			return true
+		await main.get_tree().process_frame
+	return main.current_route() == route and not main.is_transitioning()
+
+
+func _wait_victory(main: Control, game: GameplayController) -> void:
+	await main.get_tree().create_timer(ThemeTokens.PUSH_DURATION + 0.20).timeout
+	for index in range(30):
+		if game.victory.visible:
+			return
+		await main.get_tree().process_frame
+
+
+func _same_state(before: Dictionary, after: Dictionary, include_paused: bool = true) -> bool:
+	var keys := ["level_id", "steps", "pushes", "player", "boxes", "on_goals", "goals", "won", "history", "best_saved"]
+	if include_paused:
+		keys.append("paused")
+	for key in keys:
+		if before.get(key) != after.get(key):
+			return false
+	return true
+
+
+func _settle(main: Control, frames: int) -> void:
+	for index in range(frames):
+		await main.get_tree().process_frame
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+
+
+func _quit(main: Control, exit_code: int) -> void:
+	var app: Node = main._app
+	if app != null and app.get("audio") != null:
+		app.get("audio").shutdown()
+	await main.get_tree().create_timer(0.30).timeout
+	await main.get_tree().process_frame
+	if app != null and app.has_method("cleanup_ephemeral_storage"):
+		app.cleanup_ephemeral_storage()
+	main.get_tree().quit(exit_code)
+
+
+func _expect(condition: bool, label: String) -> void:
+	if not condition:
+		_smoke_failures += 1
+		push_error("M2_ASSERTION_FAILED %s" % label)
+		print("M2_ASSERTION_FAILED %s" % label)
+
+
+func _locale_expect(condition: bool, label: String) -> void:
+	_expect(condition, label)
 
 
 func _value(arguments: PackedStringArray, prefix: String) -> String:

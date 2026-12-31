@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "builtin_003",
+  "source": "builtin",
+  "order": 3,
+  "title": {
+    "zh_CN": "钟楼上的最后一页",
+    "en": "The Last Page Above the Clock Tower"
+  },
+  "difficulty": 3,
+  "width": 9,
+  "height": 7,
+  "art_theme": "clock_tower",
+  "fixture": true,
+  "fixture_note": "M2 final-summary fixture; replaced by the solver-verified 30-level campaign in M4.",
+  "rows": [
+    "#########",
+    "#_______#",
+    "#_@$_.__#",
+    "#_______#",
+    "#____*__#",
+    "#_______#",
+    "#########"
+  ]
+}

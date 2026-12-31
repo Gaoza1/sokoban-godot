@@ -3,22 +3,25 @@ extends Node
 signal locale_changed(locale_code: String)
 
 const SUPPORTED_LOCALES: Array[String] = ["zh_CN", "en"]
-const PREFERENCES_PATH := "user://preferences.cfg"
 const AUTO_SYSTEM := "auto"
 
 var current_locale: String = "en"
 var _runtime_override: String = ""
+var _app_context: Node
 
 
 func _ready() -> void:
 	_register_translations()
+	_app_context = get_node_or_null("/root/AppContext")
 	_runtime_override = _read_runtime_locale_override()
 	if not _runtime_override.is_empty():
 		_apply_locale(_runtime_override)
 		return
-	var saved := _read_saved_locale()
-	if saved in SUPPORTED_LOCALES:
-		_apply_locale(saved)
+	var preferred := AUTO_SYSTEM
+	if _app_context != null and _app_context.get("saves") != null:
+		preferred = String(_app_context.get("saves").get_setting("language"))
+	if preferred in SUPPORTED_LOCALES:
+		_apply_locale(preferred)
 	else:
 		_apply_locale(_system_locale())
 
@@ -37,8 +40,9 @@ func set_locale(locale_code: String, persist: bool = true) -> void:
 		push_warning("Unsupported locale requested: %s" % locale_code)
 		return
 	_apply_locale(locale_code)
-	if persist and _runtime_override.is_empty():
-		_write_saved_locale(locale_code)
+	if persist and _runtime_override.is_empty() and _app_context != null and _app_context.get("saves") != null:
+		if not _app_context.get("saves").set_language(locale_code):
+			push_warning("Could not persist language: %s" % _app_context.get("saves").last_error)
 
 
 func toggle_locale() -> void:
@@ -89,19 +93,3 @@ func _read_runtime_locale_override() -> String:
 			if requested in SUPPORTED_LOCALES:
 				return requested
 	return ""
-
-
-func _read_saved_locale() -> String:
-	var config := ConfigFile.new()
-	if config.load(PREFERENCES_PATH) != OK:
-		return ""
-	return String(config.get_value("locale", "selected", ""))
-
-
-func _write_saved_locale(locale_code: String) -> void:
-	var config := ConfigFile.new()
-	config.load(PREFERENCES_PATH)
-	config.set_value("locale", "selected", locale_code)
-	var save_error := config.save(PREFERENCES_PATH)
-	if save_error != OK:
-		push_warning("Could not save locale preference: %s" % error_string(save_error))
