@@ -1,6 +1,6 @@
 # DESIGN：推箱子技术方案与产品基线
 
-版本：0.2（M1，最终决策已转正）<br>
+版本：0.3（M2，完整流程、存档与留白收敛已落地）<br>
 项目代号：`Sokoban`／《煤气灯案卷》<br>
 原则：Godot 4.6、一周交付、维多利亚侦探案卷风格、规则正确性优先、所有结论以实际运行证据为准。<br>
 视觉唯一依据：[docs/ART_DIRECTION.md](ART_DIRECTION.md)。本文件涉及色彩、字体、材质、母题、阴影与动画观感的描述均服从该文件。
@@ -242,9 +242,9 @@ JSON 字符串保留半角空格，不使用制表符；每一行在 JSON 中的
 
 ## 7. 存档、设置与自定义关卡存储
 
-`project.godot` 设置应用名 `Sokoban`，启用自定义用户目录并使用同名目录。Windows 下 `user://` 映射到 `%APPDATA%\Sokoban`。仓库不保存任何用户数据。
+`project.godot` 启用自定义用户目录 `Sokoban`。Windows 正常运行下 `user://save.json` 映射为 `%APPDATA%\Sokoban\save.json`；仓库不保存任何真实用户数据。`SaveService.new(root, ordered_level_ids)` 的 `root` 可注入任意绝对临时目录：自动测试全部使用 `%TEMP%\sokoban_m2_tests\...`，不触碰真实 `%APPDATA%\Sokoban`。`--smoke`、`--capture=`、`--style-frame=` 无显式 `--save-root=` 时由 `AppContext` 使用独立 `%TEMP%\sokoban_cli_runtime_<pid>`，退出时清理。`--save-root=<绝对路径>` 只用于隔离集成验证。
 
-`save.json`：
+### 7.1 唯一权威数据 `save.json`
 
 ```json
 {
@@ -266,13 +266,34 @@ JSON 字符串保留半角空格，不使用制表符；每一行在 JSON 中的
 }
 ```
 
-- `language` 只取 `auto`、`zh_CN`、`en`；`auto` 首次按系统语言选择中文或英文，手动选择后持久化。
+- `schema_version` 当前为整数 `1`。未来版本（大于 1）只读安全启动：原文件不改名、不覆盖、不创建 `.bak`，回合制／设置写入全部拒绝，主菜单显示本地化非阻断提示。
+- `settings` 必须完整：`language` 只取 `auto`、`zh_CN`、`en`；`auto` 首次按系统语言选择中文或英文，手动选择写入本文件。即使存档只读，运行时仍可显示，写入持久化被拒绝。
 - 三个音量是 0.0 至 1.0；写 AudioServer 前把线性值转分贝，0 映射为静音。
-- `best_steps` 键为内置 ID，值必须为不小于参考最少步数的正整数；更新只接受更小值。`unlocked_level` 是已开放的最大内置序号，初始 1，通关第 n 关后至少解锁 `min(n+1, 30)`。`completed` 与 `best_steps` 一致。
+- `completed` 是按目录顺序连续的已完成内置 ID 前缀；`best_steps` 与 `completed` 的键集合必须完全相等，值为正整数，更新只接受更小值。M4 后还会校验内置最佳不低于求解器参考下界。
+- `unlocked_level` 是已开放的最大内置序号，初始 1；通关第 n 关解锁 `min(n+1, level_count)`。M2 的 `level_count=3`，M4 替换为 30；加载时对扩容后的目录将旧存档的最小可玩序号规范化并持久化。`custom_best_steps` 键为非空自定义 ID、值为正整数，不参与解锁。
 - `custom_order` 是自定义 UUID 列表。每关完整定义存 `%APPDATA%\Sokoban\custom_levels\<uuid>.json`，删除时移除文件与索引。自定义最佳步数与内置分开，也不影响解锁链。
 - “重置闯关进度”在确认后只清空 `progress` 的内置字段，保留设置、自定义关卡与自定义最佳；删除自定义关卡单独操作。
 
-服务先在内存构造并校验新数据，再写 `save.json.tmp`、刷新并关闭，之后把旧正式文件改名或复制为 `save.json.bak`，最后原子替换正式文件。启动读取正式文件失败时尝试 `.bak`，把原始损坏文件保留为 `save.json.corrupt-<timestamp>` 并报告可本地化提示；二者都不可用时回退默认值。未知未来版本不覆盖原文件，按只读安全模式启动并提示。
+### 7.2 原子写、恢复与只读
+
+1. 每次变更先复制当前数据为候选，完整修改并验证 schema、枚举、连续完成前缀、箱数映射与数值范围；任何一项失败都不落盘、不改内存。
+2. 候选序列化为 UTF-8、两空格缩进的 JSON 加换行，写 `save.json.tmp`，`flush()`、检查 `FileAccess.get_error()` 并关闭。
+3. 若存在旧正式文件，先移除上一份 `.bak`，把正式文件原子改名为 `save.json.bak`；再把 `.tmp` 原子改名为 `save.json`。替换失败时尽量把 `.bak` 改回正式文件；只有内存与磁盘都提交成功才更新运行状态。
+4. 启动优先读取正式文件。若截断、根类型错误、缺字段、类型错误或 v1 约束失败，将原字节改名保存为 `save.json.corrupt-<毫秒时间戳>`，再尝试 `.bak`。`.bak` 为有效 v1 时恢复到内存并写回正式文件；否则使用默认数据。若目录内只有完整或半写 `.tmp` 而正式文件有效，`.tmp` 是未提交文件，绝不自动应用；下次成功保存会覆盖它。
+5. 正式截断且无可用 `.bak` 时回退默认并写新的有效正式文件，原始损坏文件保留；`.bak` 有效时恢复上一份完整备份。主菜单按 `backup_recovered`、`corrupt_default`、`future_version`、`storage_unavailable` 显示相应非阻断提示。M2 未提供设置页中的自动确认按钮，提示作为调查笔记右页的旁注呈现。
+
+### 7.3 M1 `preferences.cfg` 到 `save.json` 的一次性迁移
+
+M1 的 `user://preferences.cfg` 只有 `[locale] selected="zh_CN"|"en"`。M2 起 `save.json.settings.language` 是唯一权威，`LocalizationService` 不再直接读写 `preferences.cfg`。
+
+- 启动由 `AppContext` 先创建并载入 `SaveService`，`LocalizationService` 再读取 `saves.get_setting("language")`；若为 `auto` 才按系统语言选择。手动点击界面语言开关调用 `SaveService.set_language()`，只更新 `save.json`。
+- 没有有效 `save.json`／`.bak` 且存在合法 M1 `preferences.cfg` 时，默认存档的 `language` 一次设为旧值，写 `save.json`，然后把旧文件改名为 `preferences.cfg.migrated`（已存在则加序号），标记 `locale_migrated`。
+- 已有有效 v1 `save.json` 时其语言永远优先；即便旧工具重新放回 `preferences.cfg`，也只把旧文件改名归档，不读取其值覆盖新存档。未知未来版本只读时不触碰旧偏好。
+- 因此迁移只发生一次，迁移后不产生第二份活跃偏好来源；单元测试覆盖迁移、重开不再迁移、旧文件回灌不能覆盖新存档。
+
+### 7.4 M2 阶段性夹具目录
+
+M2 的 `data/levels/campaign.json` 明确标记 `"fixture": true, "fixture_milestone": "M2", "replacement_milestone": "M4"`，只含 3 个夹具：`builtin_001` 原教学关、`builtin_002`《雾桥下的回声》与 `builtin_003`《钟楼上的最后一页》。后两者 JSON 也标 `fixture: true`。它们是流程、解锁、最佳步数、暂停、下一关与最终总结的测试载体，不是正式 30 关，不宣称难度曲线或求解器最优；M4 用求解器逐关证明的 30 关与正式目录整体替换，并保留 ID 前缀兼容旧进度。M2 不关闭 `FLOW-04`、`LEVEL-01` 等尚缺 30 关证据的规格项。
 
 ## 8. 编辑器数据流与交互
 
@@ -334,6 +355,18 @@ JSON 字符串保留半角空格，不使用制表符；每一行在 JSON 中的
 `locale/translations.csv` 使用 Godot 翻译键（如 `MENU_START`、`EDITOR_ERR_NO_PLAYER`），中英两列键集合必须一致；自动测试检查源码引用的键与翻译表差集。默认 `auto` 时 `OS.get_locale_language()` 以 `zh` 开头选简体中文，否则英文。切换语言调用 `TranslationServer.set_locale()` 并刷新当前页面文本或立即重载当前静态页面，销毁旧实例，避免半页更新残留。
 
 所有页面使用 `Control` 容器、锚点与最小尺寸；1280×720 是设计基准。960×540 下菜单列可滚动、编辑器侧栏可折叠或滚动，棋盘仍整体缩放；1920×1080 与超宽屏只扩展留白，不拉伸棋子。截图冒烟至少覆盖三档分辨率与中英文主要页面。
+
+### 9.5 M2 留白收敛、调查笔记组件与路由
+
+M2 审图意见优先于旧样张中拥挤的局部排版；色板面积统计仅作参考，不再为了百分比返工棋盘。`ThemeTokens` 新增 `SPACE_1..SPACE_5 = 4/8/16/24/32`、`PANEL_PADDING=24`、`PANEL_PADDING_WIDE=32`、`COMPACT_PADDING=12`、`BUTTON_PAD_X=32`、`BUTTON_PAD_Y=14`、正文最小 14 px 与次要信息最小 12 px。全局 `UiTheme` 将黄铜按钮四态 `StyleBoxTexture.content_margin` 明确设为左右 32、上下 14，焦点只保留 2 px 细鎏金线，取消外发光阴影；羊皮纸 `Panel`／`PanelContainer` 的 content margin 保持 42/36 px。按钮最小宽度由字体测量、文案和 content margin 自动决定，不再给文字按钮设置小于内容需求的固定宽度；长标题用 Label 自动换行并由容器／卡片增高，允许使用 20 至 34 px 的明确标题层级，不把正文降到 14 px 以下。
+
+- `scripts/ui/notebook_sheet.gd` 是 M2 新屏幕的统一纸页：自绘 NinePatch 羊皮纸、纸纤维 shader、细书脊阴影、左侧或中央活页装订环；深紫仅保留为桌面背景。启动、主菜单、选关、暂停、结算全部以它为主结构。细金线只作分隔，不堆叠粗金框、铆钉面板或外发光。
+- 启动页 `SplashScreen`：左侧装订单页，煤灯金齿轮、放大镜、火漆与三行文字；约 1.0 秒自动结束，任意键或点击跳过。主菜单 `MainMenuScreen`：中央装订双页，左页品牌／进度，右页纵向动态宽度按钮；设置明确显示 M3、编辑器显示 M5 且 `disabled=true`，不是点击无反应的死按钮；“继续／开始／重温”按 `SaveService.next_playable_level()` 和完成数决定。
+- 选关 `LevelSelectScreen` + `LevelCard`：双页装订，右页索引卡。卡片最小高度中文 148 px、英文 174 px，以容纳两行最长英文标题；所有文本距卡片边缘至少 24 px，徽章独立占左栏。状态由蜡封对勾／放大镜／挂锁三个形状表示，不依赖颜色。锁卡可获焦点击，顶部提示变红并 2 秒后恢复，不导航；`Timer` 绑定页面，切页即释放。M2 明确只显示 3 个夹具。
+- 游戏内 `GameHud` 重做为深紫桌面上的页码带：左侧关卡号与可换行标题，中部三张羊皮纸紧凑计数框（每张 146×80，内容四边至少 12 px），最佳步数独立 104×72 纸签；右侧三个 66×66 黄铜图标按钮暂停／撤销／重开，用自绘矢量符号与本地化 tooltip，不靠窄按钮硬塞文字。札记页增高到 376 px 以容纳最长英文关卡名；底部暗紫控制坞的撤销、重开、语言按钮均按内容自动测宽，语言按钮调用 `SaveService.set_language()`。
+- 暂停 `PauseOverlay`：左侧装订单页 650×640，四行按钮继续、重开、M3 设置（禁用）、返回调查笔记；所有按钮位于纸页内并保留底部 ≥24 px。`pause_game` 为第七个 InputMap 动作（Esc）；遮罩时控制器提前拦截方向、撤销、重开快捷键，重复 Esc 恢复且不改权威状态。
+- 结算 `VictoryOverlay`：左侧装订案卷报告，放大镜、火漆、怀表步数、齿轮推动、放大镜最佳三列墨字，不再使用黑底金边统计卡；显示 `新纪录` 或 `未刷新纪录`。主按钮下一关／最终返回目录；次按钮重玩、返回目录、返回笔记。等待推动 Tween 和反馈结束后才写 `SaveService.record_completion()` 与显示，撤销／重开会递增 generation 取消过期结算；只有真实完成才落盘，覆盖层出现后输入锁定。
+- `AppContext` 先载入目录与存档，再创建唯一持久 `AudioDirector`；`LocalizationService` 跟随存档语言。`Main` 是单向路由：`splash → main_menu → level_select / gameplay`，游戏按钮可回三处。统一 `RouteTransitionFade` 0.11 秒淡出、0.13 秒淡入；`_transitioning=true` 时重复请求被拒绝并计数，旧屏立即禁用、隐藏、`queue_free`，转场结束才启用新屏。音频播放器只有一份，切页不叠 BGM。
 
 ## 10. 测试、截图与冒烟方案
 

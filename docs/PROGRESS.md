@@ -298,3 +298,162 @@ STYLE_FRAME_CAPTURED path=C:/Users/lenovo/Documents/ChatGPT/推箱子/docs/art/s
 ### 6. 下一步
 
 请爸爸先打开并审阅 `docs/art/style_frame.png`。确认视觉样张并明确说“确认，开始 M2”后，再实现启动画面、主菜单、选关、暂停、正式进度存档与下一关流程；M1 在此停止。
+
+## 2027-01-01 03:58 +08:00｜M2 完整流程与持久化
+
+**状态：M2 完成，等待爸爸说“确认，开始 M3”。正式 30 关、求解器、编辑器、设置页与导出均未提前实现。**
+
+### 1. 交付与提交
+
+- 实现提交：`6a36f8e feat: add full game flow and persistent progress`。代码、阶段夹具、主题 token、测试与工具共 48 个文件变更；后续文档与证据另作提交。
+- 新增 `SaveSchema`／`SaveService`／`LevelCatalog`／`AppContext`：schema v1 与候选校验、可注入根目录、顺序解锁、更小最佳、重置保留设置与自定义、`.tmp → .bak → 正式` 原子写、半写临时文件忽略、损坏原件归档与 `.bak` 恢复、未来版本只读、规范化扩容、M1 语言偏好一次迁移。
+- `AppContext` 是运行时组合根：先载入目录与存档，再由 `LocalizationService` 读取 `save.json.settings.language`；整个应用只有一份持久 `AudioDirector`。M1 `preferences.cfg` 已不再由本地化服务直接读写。
+- 按审图意见新增 `NotebookSheet`：羊皮纸页、书脊阴影、左／中央装订环、纸纤维 shader；新启动、主菜单、选关、暂停、结算均以纸页为主，深紫退回桌面外层，金线更细，无外发光。
+- 启动页、主菜单、选关卡片、游戏 HUD、札记、暂停遮罩、结案报告全部落地；设置与编辑器明确禁用并标 M3／M5，没有死按钮。语言按钮保留在游戏札记底部，并改为写 `save.json`。
+- M2 目录明确为 `fixture: true` 的三关：`builtin_001`、`builtin_002`、`builtin_003`。SPEC 中 `FLOW-04`、正式 30 关相关项保持未闭合；`SAVE-04/07` 等只有部分证据的项标为部分取证。
+- 留白规则写入 Theme 与 ART_DIRECTION：spacing `4/8/16/24/32`、按钮 content margin `32/14`、羊皮纸面板 `42/36`、紧凑 HUD 边框内至少 12 px；按钮宽度改由文本与 padding 自动测量，英文选关卡片增高到 174 px。
+- 文档、CREDITS 与 README 同步；M2 四张入库证据在 `docs/evidence/m2/`，`docs/art/style_frame.png` 已按新 HUD／按钮／报告留白重拍并更新。
+
+### 2. 存档、迁移与恢复实测
+
+所有自动测试存档只写 `%TEMP%\sokoban_m2_tests\...`，运行后清理。正常 `--smoke`／截图使用 `%TEMP%\sokoban_cli_runtime_<pid>` 并在退出时清理；真实 `%APPDATA%\Sokoban` 检查结果：`save.json` 不存在、测试未触碰真实存档。测试注入根时逐项确认：
+
+- 新档写出 v1 默认 JSON；修改 language、三路音量、fullscreen 后用全新 `SaveService` 读取，全部值一致；旧正式文件轮转到 `.bak`，`.tmp` 不残留。
+- 首次 `builtin_001=10` 成新纪录；`12` 与再次 `10` 不改最佳；`8` 才覆盖。`completed` 无重复，`best_steps` 键集与之一致。
+- 初始只开 1；跳关 2 拒绝；完成 1 解锁 2、完成 2 解锁 3；最终夹具完成返回无下一关、无继续项。新实例恢复三关完成与 `[7,3,2]`。
+- 重置前加入 `custom_best_steps={"custom-test-case":19}`、`custom_order=["custom-test-case"]`、language=`en`、sfx=`0.33`；`reset_progress()` 后内置进度清空，以上自定义与设置逐项保留。
+- 把正式文件改成 `{"schema_version": 1, "settings": {`：重新载入把原字节归档为 `save.json.corrupt-<timestamp>`，用默认值并重写有效正式文件，notice=`corrupt_default`。
+- 先完成 1 的 7 步版本，再用 5 步覆盖，确认 `.bak` 是 7 步完整旧档；截断正式文件后新实例从 `.bak` 恢复 7 步且写回有效正式文件，notice=`backup_recovered`。
+- 在有效正式文件旁写半截 `save.json.tmp`：正式进度仍完整、notice 为空；下一次设置保存替换残留临时文件并保持完整 JSON。
+- 写入 `schema_version:99` 与未知 `future_payload`：`load_save()` 返回 false、`read_only=true`、notice=`future_version`；语言／设置／重置／通关全部拒绝，原文件逐字节不变，无 `.bak`、无 `.corrupt-*`。
+- M1 `preferences.cfg` 写 `selected="en"`、无新档：首次加载得到 `language="en"`、旧文件改名 `preferences.cfg.migrated`、写 `save.json`；再手动改 `zh_CN` 只改新档且不重建旧 cfg；新实例不重复迁移；故意重新放回旧 cfg 后有效 `save.json` 的 `zh_CN` 仍胜出，旧文件只被再次归档。
+
+### 3. 最终自动测试
+
+```powershell
+$godot = 'C:\Tools\Godot\4.6-stable\Godot_v4.6-stable_win64_console.exe'
+& $godot --headless --path . --import
+& $godot --headless --path . --script res://tests/run_tests.gd
+```
+
+```text
+IMPORT_EXIT=0 ISSUES=0
+TEST_EXIT=0
+[SUITE] LevelDefinition
+[SUITE] RuleEngine
+[SUITE] GameSession
+[SUITE] ProjectContract
+[SUITE] SaveService
+[PASS] SaveService :: fresh load writes schema v1 and settings survive a new process instance
+[PASS] SaveService :: best steps accept only a smaller replay and completed set stays consistent
+[PASS] SaveService :: sequential unlock opens exactly the next fixture and persists
+[PASS] SaveService :: reset clears built-in progress only and preserves settings/custom data
+[PASS] SaveService :: truncated official JSON is archived and falls back to default without backup
+[PASS] SaveService :: corrupt official recovers last valid .bak and restores official
+[PASS] SaveService :: half-written .tmp is ignored and the committed official remains authoritative
+[PASS] SaveService :: unknown future schema is read-only and never overwritten
+[PASS] SaveService :: M1 preferences.cfg language migrates once into save.json and legacy is archived
+[SUMMARY] tests_passed=41 tests_failed=0 assertions_passed=1236 assertions_failed=0
+```
+
+最终日志在 `artifacts/m2/final/tests.log`。测试失败非零路径沿用 M1 实际验证过的运行器；SaveService 初版曾因 JSON 数值 `19.0` 与整数 `19` 的测试比较写法失败，修正断言比较的是数值而非删除测试，随后 41 项全绿。
+
+### 4. Headless 主场景完整流程与语言持久化
+
+```powershell
+& $godot --headless --path . -- --smoke --locale=zh_CN
+```
+
+```text
+APP_CONTEXT_READY levels=3 save_root=C:/Users/lenovo/AppData/Local/Temp/sokoban_cli_runtime_29928 save_notice= read_only=false language=auto
+MAIN_READY locale=zh_CN viewport=1280x1280 route=splash args=["--smoke", "--locale=zh_CN"]
+M2_SMOKE_SPLASH_AUTO elapsed_ms=1019
+GAMEPLAY_READY locale=zh_CN level=builtin_001 number=1 best=0 steps=0 pushes=0 goals=1/2
+GAMEPLAY_READY locale=zh_CN level=builtin_001 number=1 best=0 steps=0 pushes=0 goals=1/2
+VICTORY_PANEL_SHOWN level=builtin_001 steps=7 pushes=3 best=7 new_record=true recorded=true next=builtin_002
+VICTORY_PANEL_SHOWN level=builtin_001 steps=7 pushes=3 best=7 new_record=false recorded=true next=builtin_002
+GAMEPLAY_READY locale=zh_CN level=builtin_002 number=2 best=0 steps=0 pushes=0 goals=0/1
+VICTORY_PANEL_SHOWN level=builtin_002 steps=3 pushes=2 best=3 new_record=true recorded=true next=builtin_003
+GAMEPLAY_READY locale=zh_CN level=builtin_003 number=3 best=0 steps=0 pushes=0 goals=1/2
+VICTORY_PANEL_SHOWN level=builtin_003 steps=2 pushes=2 best=2 new_record=true recorded=true next=
+M2_SMOKE_OK route=level_select completed=3 best=[7,3,2] transitions=12
+```
+
+退出码 0，无泄漏告警。主场景不是纯模型：实际等待 Splash 自动路由，实际解析物理键，实际发 Button `pressed` 信号，依次验证首次开始、Esc 暂停、暂停中 `A/Z/R/S` 全被阻断、第二次 Esc 同状态恢复、暂停重开、暂停返回主菜单、继续、三关通关、新纪录、同成绩重玩显示未刷新纪录、结算返回目录进入已解锁 2、2 完成后的继续进入 3、全卷总结回目录、返回菜单显示重温、重复转场拒绝、同磁盘新服务恢复。
+
+可见语言按钮实测：
+
+```powershell
+& $godot --headless --path . -- --smoke --smoke-locale-toggle
+```
+
+```text
+APP_CONTEXT_READY levels=3 save_root=C:/Users/lenovo/AppData/Local/Temp/sokoban_cli_runtime_50964 save_notice= read_only=false language=auto
+M2_LOCALE_PERSIST before=zh_CN after=en path=C:/Users/lenovo/AppData/Local/Temp/sokoban_cli_runtime_50964/save.json
+M2_SMOKE_OK route=gameplay completed=3 best=[7,3,2] transitions=13
+```
+
+退出码 0。新 `SaveService` 从同一 `save.json` 读到 `language="en"`，没有新建 `preferences.cfg`。
+
+显式进度重置工具在隔离根的实测：
+
+```powershell
+& $godot --headless --path . --script res://tools/reset_progress.gd -- --save-root=C:/Users/lenovo/Documents/ChatGPT/推箱子/artifacts/m2/reset_tool_profile_final
+```
+
+```text
+RESET_OK root=C:/Users/lenovo/Documents/ChatGPT/推箱子/artifacts/m2/reset_tool_profile_final completed_before=0 completed_after=0 settings_preserved=true custom_preserved=true
+```
+
+退出码 0。`completed_before=0` 是全新隔离根；有进度时的非零清除与保留语义由单元测试 `reset clears built-in progress only...` 覆盖。
+
+### 5. M2 真实窗口截图套件
+
+```powershell
+& $godot --path . --windowed --resolution 1280x720 --position 40,40 -- --capture=artifacts/m2/screens --locale=zh_CN
+```
+
+真实 `OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - GeForce RTX 4060 Laptop GPU`，退出码 0，13／13 `save_error=0`、1280×720；日志无 WARNING／ERROR／泄漏：
+
+| 文件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `01_splash_zh.png` | 600450 | `b5ed15861e36941becbb2f5380258d8e1109c5ad08a931a52c3903d3745ff8e0` |
+| `02_main_menu_zh.png` | 662351 | `098b2149624497c2778ec8e21e4903e295fbb4be69a69ee55523154e68d068e4` |
+| `03_main_menu_en.png` | 669973 | `94f87a39b275dc9fc5c144d04a95cac04730acb2065ee661636afa66e1638e26` |
+| `04_select_initial_zh.png` | 672412 | `223e63c27450cc61089727d5ca427869eb24454beefe8adfef7b2225526544c9` |
+| `05_select_locked_feedback_zh.png` | 677523 | `1c7fe3054ca92cbfbe63ea83a9aa63088b1e196e36424b2aac958d85b9859005` |
+| `06_pause_zh.png` | 675336 | `7d4b87a5acfa2f542ac9c87d1a2fb1277b6a7fd04c880a148ad1590007c6c6de` |
+| `07_victory_record_zh.png` | 709398 | `3584764089617660e96737be5a07536c848f10a146a59b24ee7e34f65c1f5d59` |
+| `08_victory_record_en.png` | 715301 | `73b2d85ccb3484922b365e0e63ba0333039834f9b54793e583b789f9616a182d` |
+| `09_next_level_zh.png` | 463701 | `dff0764b965479b5418b93a5c0a7a77e2a974be6b3acc6bfe2e8455b94adac6a` |
+| `10_next_level_en.png` | 481759 | `6def63d87cb55dc133658eaa4652d3b8a55efe677ebb39643c9934c831ee48fb` |
+| `11_level3_hud_en.png` | 508153 | `72717d376d5ce4adb58bd8349e8dff1675be5e5a0d711c12b4499afaa44147b6` |
+| `12_select_progress_zh.png` | 669132 | `2596557ea0265950023a76e1bf4e611ef127efa56ad1b0e6f48b6379a50bfd9a` |
+| `13_select_progress_en.png` | 683645 | `fde0cb3a9756123e15e1ab8b216f7d3ed168d66e32a85fb8186f3950e34bd3b2` |
+
+`manifest.json` 2772 字节，SHA-256 `0a855c7f6ab386229c6b3668eabfd039e972b4cd61e2b059e49269beb9a69260`，suite=`m2_full_flow`、engine=`4.6-stable (official)`、renderer=`gl_compatibility`、window_size=`[1280,720]`、captures=13。
+
+公开仓库入库的四张原样副本：
+
+- `docs/evidence/m2/splash_zh.png`：SHA-256 `b5ed1586...`，600450 字节。
+- `docs/evidence/m2/main_menu_zh.png`：SHA-256 `098b2149...`，662351 字节。
+- `docs/evidence/m2/select_progress_zh.png`：SHA-256 `2596557e...`，669132 字节。
+- `docs/evidence/m2/victory_record_zh.png`：SHA-256 `35847640...`，709398 字节。
+
+全部 13 张均实际打开查看。最终视觉结论：
+
+- 启动页左侧活页环完整，放大镜移到标题左外留白，不再压字；中英、标题与加载状态清晰。
+- 主菜单为中央装订双页：左页标题／副标题／进度，右页动态宽度黄铜按钮。英文标题自然两行；禁用设置／编辑器灰显且带 M3／M5 标注；焦点为细线无外发光。
+- 选关为中缝活页双页：右页三张索引卡状态清晰。中文卡高 148 px，英文卡高 174 px；最长英文《The Last Page Above the Clock Tower》两行后与状态行保持间隔，底边留白足够。锁卡点击把右页顶部提示改红，不离开页面。
+- 暂停为左侧活页单页：先前底部按钮越界的缺陷已通过增高纸页到 640 px、上移流程修正；四按钮均在纸页内并留底部空白，遮罩不透明，背景被压暗但仍保留案卷上下文。
+- 结案为左侧活页报告：黑底金边统计卡全部移除，三列墨字／怀表／齿轮／放大镜直接排在纸上；中英标题、三指标、新纪录／未刷新、主次按钮均无碰撞；火漆与放大镜不再压标题。
+- HUD 计数改为羊皮纸签：数字／标签离边框有空间，三个图标操作按钮清楚；英文最长关卡名在 HUD 和札记中换两行，札记纸页增高到 376 px，不遮“探长提示”。札记底部撤销／重开／语言按钮按文字自动测宽，英文 `中文` 按钮仍可读。
+- 复查中发现并修复：主菜单语言切换一次字体缓存 `fd is null`（按钮改随全局 Theme 字体）；锁关反馈 `SceneTreeTimer` 退出泄漏（改为绑定页面的 `Timer`）；M1 `style_frame.png` 的 HUD／按钮已随全局组件更新，并重拍为 1280×720、633269 字节、SHA-256 `dcc5b025c53a811bd19a35d545b29d926de875d72654ca05931ec474324b023a`。
+
+### 6. 风险、边界与下一步
+
+- M2 目录只有 3 个夹具，不能声称正式 30 关、难度曲线、求解器证明或自定义关卡区；相关 SPEC 项保持未闭合，M4／M5 替换，不重复计费。
+- 主菜单设置与编辑器是有标注的禁用入口；三路音量／全屏字段的存取层已测试，实际滑块、全屏切换、AudioServer／DisplayServer 应用与设置页中重置确认按计划在 M3 接入。当前重置使用明确的手动维护脚本或服务 API。
+- 结案粒子、翻页／盖印转场、完整雨夜街景仍属 M4；M2 新屏幕只使用现有案卷纸页、暗紫雨夜外层与小面积液态银。
+- 截图在真实 GPU 窗口生成，动态煤气灯／银光会使重拍哈希变化；入库四张与本次 manifest 的哈希一致。测试临时输出仅在 `artifacts/`，Git 忽略。
+- 下一步等爸爸审阅 M2 结果并说“确认，开始 M3”，再接入设置页、三路音量、全屏、手柄／多分辨率等 M3 范围；当前停止。

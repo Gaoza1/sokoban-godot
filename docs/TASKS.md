@@ -42,13 +42,13 @@
 
 ## M2 完整流程与持久化（6h）
 
-- [ ] **[1.00h]** 实现 `scripts/services/save_service.gd`、`save_schema.gd` 与默认数据：schema v1、三路音量／语言／全屏字段、解锁、完成集合、内置与自定义最佳步数、`.tmp`／`.bak` 原子写、损坏恢复与未来版本保护；存储根可注入。
-- [ ] **[1.00h]** 编写 `tests/unit/test_save_service.gd`、`tests/integration/test_progress_flow.gd`：临时目录往返、只接受更小最佳步数、顺序解锁、重置只清内置进度、截断 JSON 与半写临时文件恢复。
-- [ ] **[0.75h]** 实现 `scenes/app/main.tscn`、`scripts/app/main.gd`、`scripts/app/app_context.gd` 与 `scenes/screens/splash.tscn`：可跳过启动画面、约 1 秒进入菜单、统一转场、页面路由与重复输入防护。
-- [ ] **[0.75h]** 实现 `scenes/screens/main_menu.tscn`、`scenes/screens/level_select.tscn` 与 HUD 前的最小内置夹具目录：开始／继续、锁定与可玩卡片、最佳步数显示；M4 再替换为 30 关正式数据。
-- [ ] **[1.00h]** 实现 `scenes/ui/hud.tscn`、`pause_overlay.tscn`、`victory_overlay.tscn` 及 `scripts/presentation/gameplay_controller.gd` 的暂停／结算状态：暂停阻断输入、继续、重开、返回菜单、结算统计、新纪录、下一关、重玩、返回选关。
-- [ ] **[0.75h]** 接通 `GameSession` 通关信号 → 写最佳与解锁 → 结算显示，补齐 `tests/integration/test_game_flow.gd`；走通启动到过关再来一关的 headless 流程并保存 M2 截图。
-- [ ] **[0.75h]** 运行导入、自动测试、真实窗口人工流程，修复回归，更新 `PROGRESS.md`／本清单，提交 `feat: add full game flow and persistent progress`。
+- [x] **[1.00h]** 实现 `scripts/services/save_service.gd`、`save_schema.gd` 与默认数据：schema v1、三路音量／语言／全屏字段、解锁、完成集合、内置与自定义最佳步数、`.tmp`／`.bak` 原子写、损坏恢复与未来版本保护；存储根可注入。
+- [x] **[1.00h]** 编写 `tests/unit/test_save_service.gd`、headless 主场景集成冒烟 `tools/capture_screenshots.gd --smoke`：临时目录往返、只接受更小最佳步数、顺序解锁、重置只清内置进度、截断 JSON、`.bak`、半写临时文件、未来版本、M1 语言迁移；真实物理键验证暂停／重玩／返回与重启恢复。
+- [x] **[0.75h]** 实现 `scripts/app/main.gd`、`scripts/services/app_context.gd`、`scripts/ui/splash_screen.gd` 与 `notebook_sheet.gd`：可跳过约 1 秒启动页、统一淡入淡出路由、旧屏禁用、重复请求防护、隔离 CLI 存储与单一持久音频。
+- [x] **[0.75h]** 实现 `scripts/ui/main_menu_screen.gd`、`level_select_screen.gd`、`level_card.gd` 与 `data/levels/campaign.json` 三关夹具：开始／继续／重温、动态宽度按钮、设置与编辑器明确禁用、锁定反馈、完成／可玩／封存／最佳步数。
+- [x] **[1.00h]** 重做 `hud.tscn`／`hud.gd`／`hud_counter.gd`、新增 `pause_overlay.tscn`、重做 `victory_overlay.tscn`／`gameplay_controller.gd`：HUD 关号／标题／最佳与图标入口、暂停阻断继续重开返回、结算最佳／新纪录、下一关／重玩／返回目录／返回笔记、单一 AudioDirector。
+- [x] **[0.75h]** 接通真实通关写最佳与顺序解锁、仅真实通关落盘、重玩同成绩、三夹具完整流程与最终总结；`--smoke` 物理键输出 `M2_SMOKE_OK completed=3 best=[7,3,2]`，真实窗口输出 13 张 M2 截图与 manifest。
+- [x] **[0.75h]** 完成组件层留白 token／content margin 修正与中英文长文案复拍；运行导入、41 项自动测试、headless 主场景冒烟、真实窗口截图与文案目检，更新文档并提交实现与证据。
 
 **M2 退出条件：** 从启动到胜利再到下一关的闭环与重启后进度恢复均有自动测试和窗口证据。
 
