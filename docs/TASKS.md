@@ -1,6 +1,6 @@
 # TASKS：M0 至 M6 执行清单
 
-版本：0.1（M0）<br>
+版本：0.2（M1，最终视觉与预算重排）<br>
 估算单位：小时；每项不超过 4 小时（半天）。`[x]` 只表示已有实际证据完成，M0 之后的条目全部保持未勾选，直到对应里程碑实际运行验证并提交。
 
 ## 预算总览
@@ -8,15 +8,15 @@
 | 阶段 | 计划 | 任务估算合计 |
 | --- | ---: | ---: |
 | M0 计划与环境基线 | 2h | 2h |
-| M1 工程骨架与规则内核 | 8h | 8h |
+| M1 煤气灯案卷垂直切片 | 12h | 12h |
 | M2 完整流程与持久化 | 6h | 6h |
-| M3 产品化主题与设置 | 6h | 6h |
-| M4 求解器与 30 关 | 8h | 8h |
+| M3 设置与产品化补全 | 4h | 4h |
+| M4 求解器、30 关与街景装饰 | 12h | 12h |
 | M5 自定义关卡编辑器 | 10h | 10h |
 | M6 集成、打磨与发布 | 8h | 8h |
-| **计划合计** | **48h** | **48h** |
+| **计划合计** | **54h** | **54h** |
 | 风险缓冲 | 8h | 两个 4h 块，不预分配功能 |
-| **一周总容量** | **56h** | 7 天 × 约 8h |
+| **一周总容量** | **62h** | 7 天 × 约 8.9h；M1 视觉范围上调后的明确预算 |
 
 ## M0 计划与环境基线（2h）
 
@@ -25,19 +25,20 @@
 - [x] **[0.75h]** 编写 `docs/SPEC.md`、`docs/DESIGN.md`、`docs/TASKS.md`、`docs/PROGRESS.md`，逐条映射验收、架构、预算与首轮证据。
 - [x] **[0.25h]** 添加 Godot 4 `.gitignore`，检查暂存内容只含 `AGENTS.md`、`.gitignore` 与四份文档，创建首提交 `chore: init repo with spec, design and task plan`。
 
-**等待爸爸的产品门禁（不计入 2h 工程预算）：** 确认 `DESIGN.md` 第 12 节五项；若同意公开建仓，再创建 `Gaoza1/sokoban-godot` 并配置 `origin`。未确认前不开始 M1。
+**爸爸最终授权（已完成）：** 接受全部推荐并升级为维多利亚侦探案卷视觉；公开仓库 `Gaoza1/sokoban-godot` 已创建，`main`、`origin`、M0 推送均已完成，OFL 字体与程序音频已获准。
 
-## M1 工程骨架与规则内核（8h）
+## M1 煤气灯案卷垂直切片（12h）
 
-- [ ] **[1.00h]** 建立 `project.godot`：应用标识与自定义用户目录、GL Compatibility、1280×720／`canvas_items`／`expand`、输入动作表、自动加载入口占位；创建 `scenes/`、`scripts/{app,core,services,presentation,editor}/`、`tests/`、`tools/`、`data/levels/`、`locale/`、`assets/` 骨架。
-- [ ] **[1.50h]** 实现 `scripts/core/level_definition.gd`、`board_state.gd`、`move_outcome.gd`、`rule_engine.gd`：字符解析为地形／目标／占用，四向移动、单箱推动、阻挡原因、计数、目标与胜利判定，全部不依赖节点。
-- [ ] **[1.50h]** 建立 `tests/run_tests.gd` 与 `tests/unit/test_rule_engine.gd`、`tests/fixtures/*.json`：覆盖 `CORE-01` 至 `CORE-09`，包括撞墙／空格／边界、推双箱、箱子回推、玩家与箱子上目标、无效输入不改状态。
-- [ ] **[1.25h]** 实现 `scripts/core/game_session.gd` 与 `tests/unit/test_game_session.gd`：有效移动历史、至少 64 次连续撤销、初始撤销无操作、计数恢复、分支重写、重开、胜利锁定；覆盖 `CORE-11` 至 `CORE-15`。
-- [ ] **[1.50h]** 实现 `scenes/game/gameplay.tscn`、`scripts/presentation/gameplay_controller.gd`、`scenes/components/board_view.tscn`、`scenes/components/player_piece.tscn`、`crate_piece.tscn` 与相关脚本：把临时关卡状态画成棋盘，响应 `MoveOutcome` 做移动／推动 Tween、阻挡回弹、到位与胜利状态。
-- [ ] **[1.00h]** 接通 InputMap 的方向键／WASD、Z、R 到控制器；把简单 M1 测试关作为 `run/main_scene` 临时入口，手工走、推、撤销、重开并录制 M1 窗口截图到 `artifacts/m1/`。
-- [ ] **[0.25h]** 运行 `--import`、headless 全测试与窗口启动，保存输出，更新 `PROGRESS.md`／本清单，提交 `feat: implement deterministic sokoban rules and playable board`。
+- [ ] **[1.00h]** 建立 `project.godot`：应用名与自定义用户目录、GL Compatibility、1280×720／`canvas_items`／`expand`、InputMap 方向键／WASD／Z／R、自动加载字号与语言入口；创建 `scenes/{app,game,ui,components}/`、`scripts/{core,services,presentation,ui}/`、`tests/`、`tools/`、`data/levels/`、`locale/`、`assets/{theme,fonts,art,shaders,audio/generated}/`。
+- [ ] **[1.50h]** 实现 `scripts/core/level_definition.gd`、`level_parse_result.gd`、`board_state.gd`、`move_outcome.gd`、`rule_engine.gd`：JSON schema v1、尺寸 4 至 20、字符集、恰好 1 个玩家、至少 1 箱且箱数等于目标数、对象合法；四向移动、单箱推动、阻挡原因、计数、目标与胜利，全部不依赖节点。
+- [ ] **[1.50h]** 建立自建 `tests/run_tests.gd`、断言工具与 `tests/unit/test_level_definition.gd`、`test_rule_engine.gd`：覆盖非法尺寸／字符／0 或 2 个玩家／箱数不等／无目标，以及撞墙、推单箱、箱前墙、不可推双箱、目标占用、过关判定、步数与推动次数；失败非零退出并输出通过／失败计数与详情。
+- [ ] **[1.25h]** 实现 `scripts/core/game_session.gd` 与 `tests/unit/test_game_session.gd`：有效移动快照栈、连续 64 步撤销逐项还原玩家／箱子／步数／推动数、空栈安全 no-op、新分支、重开重置并清栈、胜利锁定；全部不依赖场景树。
+- [ ] **[2.00h]** 收录 Cinzel 与 Noto Serif SC 字体及 OFL 原文；实现 `assets/theme/theme_tokens.gd`、`scripts/ui/ui_theme.gd`、`scripts/services/localization_service.gd`、`locale/translations.csv`：暗紫鎏金／羊皮纸／黄铜／钢灰／液态银／煤气灯常量，全局 Theme、9-slice 面板、黄铜按钮四态、系统语言首次检测、手动切换即时生效并写用户偏好。
+- [ ] **[2.00h]** 自绘 `assets/art/` SVG 与 `assets/shaders/{parchment_grain,liquid_silver,gaslamp_glow,rain_veil}.gdshader`，实现暗紫案卷桌、纸页颗粒、黄铜包角箱、银镜目标、归位光、提灯棋子、HUD 怀表／齿轮／银镜与煤气灯雨丝；编写 `tools/generate_audio.py` 并生成可循环雨夜 BGM 与简单 SFX WAV，写 `CREDITS.md` 登记字体／自绘／生成资源。
+- [ ] **[1.50h]** 实现 `scenes/app/main.tscn`、`scenes/game/gameplay.tscn`、`scenes/components/board_view.tscn`、`scenes/ui/hud.tscn`、`victory_overlay.tscn` 与控制器／视图脚本：加载 `data/levels/builtin_001.json` 教学关，InputMap 驱动规则；目标与 HUD 即时更新；0.09／0.11 秒 Tween 从当前视觉位置可重定向，快速连续输入不吞键、不双推、不错位，撤销／重开立即取消 Tween；过关显示结案报告、步数、推动数与“重玩”。
+- [ ] **[1.25h]** 实现可复用的窗口 `--smoke`／`--capture` 路由与 `tools/capture_screenshots.gd`：自动执行固定操作保存初始、推箱中／后、结案与英文样张到 `artifacts/m1/`，生成真实 `docs/art/style_frame.png`；运行导入、全部 headless 测试、真实截图，逐张目检中英数字／裁切／对齐／四态，修复后保存完整输出到 `PROGRESS.md` 并更新任务与提交。
 
-**M1 退出条件：** 基础棋盘可由真实输入完成走、推、64 步撤销、立即重开，规则测试和窗口运行退出码 0。
+**M1 退出条件：** 教学关可由真实 InputMap 完成走、推、撤销、重开与过关；规则和非法输入测试 0 失败；初始、操作后、结案与 `style_frame.png` 为实际窗口 PNG 且已目检；全部文本走 zh／en key；无角色形象，无旧视觉元素。
 
 ## M2 完整流程与持久化（6h）
 
@@ -51,18 +52,16 @@
 
 **M2 退出条件：** 从启动到胜利再到下一关的闭环与重启后进度恢复均有自动测试和窗口证据。
 
-## M3 产品化主题与设置（6h）
+## M3 设置与产品化补全（4h）
 
-- [ ] **[0.75h]** 实现 `assets/theme/theme_tokens.gd`／主题资源：落地深海蓝、青绿、琥珀、珊瑚色板，字体层级，圆角、间距、阴影、按钮四态；替换默认控件外观。
-- [ ] **[1.25h]** 完成自绘矢量／程序绘制视觉：`assets/art/` 源文件或 `tile_canvas.gd` 绘制墙、地板、目标环、琥珀箱、归位箱、珊瑚玩家，加入到位脉冲、粒子、统一转场；对 960×540 至 1920×1080 实际窗口截图检查。
-- [ ] **[1.50h]** 实现 `scripts/services/audio_synth.gd`、`audio_director.gd` 与 Master／Music／SFX 总线：确定性生成移动、推箱、到位、过关、UI、错误 SFX 与无缝 BGM；接入事件并验证无缺失流、切页不叠音。
-- [ ] **[0.75h]** 实现 `scenes/ui/settings_dialog.tscn` 与控制：主音量／音乐／音效滑块即时生效、全屏切换、值写回 `SaveService`；自动测试总线与持久化。
-- [ ] **[0.75h]** 建立 `locale/translations.csv`，迁移所有界面字符串，实现自动系统语言、中英文即时切换、翻译键完整性测试；真实窗口检查中文与英文无缺字／截断。
-- [ ] **[1.00h]** 运行三档分辨率与中英文主要页面截图，修正溢出／对比／焦点问题，保存 M3 真实截图与测试输出，更新文档并提交 `feat: add unified theme, procedural audio and settings`。
+- [ ] **[1.00h]** 在 M1 案卷 Theme 与生成音频基础上补齐产品控件：Master／Music／SFX 总线接线、HUD／暂停／选关／结算复用、纸页与黄铜铭牌一致性，不重新另起视觉。
+- [ ] **[1.00h]** 实现 `scenes/ui/settings_dialog.tscn` 与控制：主音量／音乐／音效滑块即时生效、全屏切换、语言选择、值持久化；自动测试总线与设置往返。
+- [ ] **[0.75h]** 扩充手柄事件映射与输入上下文测试，验证菜单焦点、按钮 hover／focus／pressed／disabled 主题外观与 BGM 切页不叠音。
+- [ ] **[1.25h]** 运行 960×540、1280×720、1920×1080 与中英文主要页面真实截图，修正溢出／缺字／对比问题，保存 M3 证据并提交 `feat: add settings, responsive polish and input coverage`。
 
-**M3 退出条件：** 至少主菜单、游戏、暂停、结算、设置的中英文真实截图通过审图，声音事件与设置测试全绿。
+**M3 退出条件：** 主菜单、选关、暂停、设置等完整流程沿用煤气灯案卷主题，中英文与三档分辨率截图通过审图，设置与音频总线测试全绿。
 
-## M4 求解器与 30 关战役（8h）
+## M4 求解器、30 关与街景装饰（12h）
 
 - [ ] **[2.00h]** 实现 `scripts/core/solvability_solver.gd`、`solver_result.gd`、`solver_heuristics.gd`：静态距离与最小匹配下界、A* 完整状态、父指针路径回溯、步数／推动数并列规则、扩展预算与显式超时，不依赖场景树。
 - [ ] **[1.25h]** 实现 `scripts/core/deadlock_detector.gd` 与 `tests/unit/test_solver.gd`：已知最优、可解需绕行、无解、角落／墙线／2×2 死锁、超时分类；人工可核验小关断言最优步数与解重放。
@@ -71,7 +70,10 @@
 - [ ] **[0.75h]** 创作并录入教学与入门关 `builtin_001` 至 `builtin_010`：引入移动、单箱、目标、两箱、简单绕行；填写双语标题、标签、难度和求解结果。
 - [ ] **[0.75h]** 创作并录入进阶关 `builtin_011` 至 `builtin_020`：增加障碍、次序、通道与回推；逐关试玩可读性并保持难度非递减。
 - [ ] **[0.75h]** 创作并录入挑战关 `builtin_021` 至 `builtin_030`：多箱规划与更紧空间，避免靠重复体量制造难度；补齐参考最优值与可复现题面。
-- [ ] **[0.75h]** 运行全套求解审计、规则最优解重放与真实窗口逐段选关截图；修正不可解／非最优／难度断层，更新文档与 30 关证据，提交 `feat: add solver-verified 30-level campaign`。
+- [ ] **[1.50h]** 按 `ART_DIRECTION.md` 扩展四个难度段的棋盘材质：雨湿鹅卵石／冷石板／拼花木地板／暗紫织纹地板，以及墨线砖墙／铁栏／镶板书架；完成黄铜箱、银纹章、提灯棋子在四主题下的可读性与去色检查。
+- [ ] **[1.50h]** 扩展雨夜伦敦童话背景：雨后煤气灯街道、鹅卵石、钟楼教堂、铁桥、屋顶塔楼分层剪影；完善雨丝、雾、煤气灯暖光与液态银动效，保持 60fps 与文字对比。
+- [ ] **[1.00h]** 完善翻页、火漆盖印、齿轮旋转、过关放大镜收束与粒子；将案卷主题铺到选关、暂停、设置、结算和编辑器信息区，逐屏截图自检。
+- [ ] **[0.75h]** 运行全套求解审计、规则最优解重放与真实窗口逐段选关／街景截图；修正不可解／非最优／难度断层／装饰遮挡，更新文档、30 关证据与美术样张，提交 `feat: add solver-verified campaign and illustrated case world`。
 
 **M4 退出条件：** `campaign.json` 恰有 30 项，审计命令证明全部求解并吻合参考最优步数，选关真实显示 30 张有序卡片。
 
