@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "builtin_001",
+  "source": "builtin",
+  "order": 1,
+  "title": {
+    "zh_CN": "煤气灯下的第一份案卷",
+    "en": "The First Case by Gaslight"
+  },
+  "difficulty": 1,
+  "width": 10,
+  "height": 8,
+  "art_theme": "rain_square",
+  "rows": [
+    "##########",
+    "#___#@___#",
+    "#_##_$___#",
+    "#_##_____#",
+    "#________#",
+    "#____._*_#",
+    "#________#",
+    "##########"
+  ],
+  "hints": [
+    "M1_HINT_MOVE",
+    "M1_HINT_PUSH",
+    "M1_HINT_UNDO"
+  ]
+}

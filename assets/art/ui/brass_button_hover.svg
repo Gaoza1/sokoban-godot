@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="88" viewBox="0 0 320 88">
+  <defs>
+    <linearGradient id="brassHover" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF0C0"/><stop offset="0.22" stop-color="#E9CE8B"/>
+      <stop offset="0.62" stop-color="#C9A24B"/><stop offset="0.86" stop-color="#9B7735"/>
+      <stop offset="1" stop-color="#6F5326"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="55%">
+      <stop offset="0.55" stop-color="#FFD79B" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#FFD79B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="316" height="82" rx="23" fill="url(#halo)"/>
+  <rect x="12" y="15" width="296" height="65" rx="17" fill="#120D1A" opacity="0.65"/>
+  <rect x="10" y="7" width="300" height="67" rx="17" fill="url(#brassHover)" stroke="#E9CE8B" stroke-width="3"/>
+  <rect x="15" y="12" width="290" height="56" rx="13" fill="none" stroke="#FFF4D0" stroke-width="1.8"/>
+  <path d="M26 22 H294" stroke="#FFF9DF" stroke-width="1.5" opacity="0.82"/>
+  <g stroke="#8A6A2F" stroke-width="0.7" opacity="0.33"><path d="M38 32 H282"/><path d="M38 39 H282"/><path d="M38 47 H282"/><path d="M38 55 H282"/></g>
+  <g stroke="#6F5326" stroke-width="1.4"><circle cx="28" cy="41" r="5" fill="#FFF2C5"/><circle cx="292" cy="41" r="5" fill="#FFF2C5"/></g>
+</svg>

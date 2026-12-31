@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="g" cx="34%" cy="27%" r="84%"><stop offset="0" stop-color="#FFF0B8"/><stop offset="0.32" stop-color="#C9A24B"/><stop offset="0.75" stop-color="#8A6A2F"/><stop offset="1" stop-color="#513A1B"/></radialGradient>
+  </defs>
+  <g transform="translate(64 64)" fill="url(#g)" stroke="#4F391B" stroke-width="2">
+    <g id="teeth">
+      <rect x="-8" y="-57" width="16" height="25" rx="4"/><rect x="-8" y="-57" width="16" height="25" rx="4" transform="rotate(45)"/>
+      <rect x="-8" y="-57" width="16" height="25" rx="4" transform="rotate(90)"/><rect x="-8" y="-57" width="16" height="25" rx="4" transform="rotate(135)"/>
+      <rect x="-8" y="-57" width="16" height="25" rx="4" transform="rotate(180)"/><rect x="-8" y="-57" width="16" height="25" rx="4" transform="rotate(225)"/>
+      <rect x="-8" y="-57" width="16" height="25" rx="4" transform="rotate(270)"/><rect x="-8" y="-57" width="16" height="25" rx="4" transform="rotate(315)"/>
+    </g>
+    <circle cx="0" cy="0" r="38"/><circle cx="0" cy="0" r="29" fill="none" stroke="#E9CE8B" stroke-opacity="0.75" stroke-width="2"/>
+    <circle cx="0" cy="0" r="13" fill="#2B2118" stroke="#6F5326" stroke-width="3"/><circle cx="0" cy="0" r="6" fill="#39404A"/>
+  </g>
+</svg>
