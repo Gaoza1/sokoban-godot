@@ -29,14 +29,14 @@
 
 ## M1 煤气灯案卷垂直切片（12h）
 
-- [ ] **[1.00h]** 建立 `project.godot`：应用名与自定义用户目录、GL Compatibility、1280×720／`canvas_items`／`expand`、InputMap 方向键／WASD／Z／R、自动加载字号与语言入口；创建 `scenes/{app,game,ui,components}/`、`scripts/{core,services,presentation,ui}/`、`tests/`、`tools/`、`data/levels/`、`locale/`、`assets/{theme,fonts,art,shaders,audio/generated}/`。
-- [ ] **[1.50h]** 实现 `scripts/core/level_definition.gd`、`level_parse_result.gd`、`board_state.gd`、`move_outcome.gd`、`rule_engine.gd`：JSON schema v1、尺寸 4 至 20、字符集、恰好 1 个玩家、至少 1 箱且箱数等于目标数、对象合法；四向移动、单箱推动、阻挡原因、计数、目标与胜利，全部不依赖节点。
-- [ ] **[1.50h]** 建立自建 `tests/run_tests.gd`、断言工具与 `tests/unit/test_level_definition.gd`、`test_rule_engine.gd`：覆盖非法尺寸／字符／0 或 2 个玩家／箱数不等／无目标，以及撞墙、推单箱、箱前墙、不可推双箱、目标占用、过关判定、步数与推动次数；失败非零退出并输出通过／失败计数与详情。
-- [ ] **[1.25h]** 实现 `scripts/core/game_session.gd` 与 `tests/unit/test_game_session.gd`：有效移动快照栈、连续 64 步撤销逐项还原玩家／箱子／步数／推动数、空栈安全 no-op、新分支、重开重置并清栈、胜利锁定；全部不依赖场景树。
-- [ ] **[2.00h]** 收录 Cinzel 与 Noto Serif SC 字体及 OFL 原文；实现 `assets/theme/theme_tokens.gd`、`scripts/ui/ui_theme.gd`、`scripts/services/localization_service.gd`、`locale/translations.csv`：暗紫鎏金／羊皮纸／黄铜／钢灰／液态银／煤气灯常量，全局 Theme、9-slice 面板、黄铜按钮四态、系统语言首次检测、手动切换即时生效并写用户偏好。
-- [ ] **[2.00h]** 自绘 `assets/art/` SVG 与 `assets/shaders/{parchment_grain,liquid_silver,gaslamp_glow,rain_veil}.gdshader`，实现暗紫案卷桌、纸页颗粒、黄铜包角箱、银镜目标、归位光、提灯棋子、HUD 怀表／齿轮／银镜与煤气灯雨丝；编写 `tools/generate_audio.py` 并生成可循环雨夜 BGM 与简单 SFX WAV，写 `CREDITS.md` 登记字体／自绘／生成资源。
-- [ ] **[1.50h]** 实现 `scenes/app/main.tscn`、`scenes/game/gameplay.tscn`、`scenes/components/board_view.tscn`、`scenes/ui/hud.tscn`、`victory_overlay.tscn` 与控制器／视图脚本：加载 `data/levels/builtin_001.json` 教学关，InputMap 驱动规则；目标与 HUD 即时更新；0.09／0.11 秒 Tween 从当前视觉位置可重定向，快速连续输入不吞键、不双推、不错位，撤销／重开立即取消 Tween；过关显示结案报告、步数、推动数与“重玩”。
-- [ ] **[1.25h]** 实现可复用的窗口 `--smoke`／`--capture` 路由与 `tools/capture_screenshots.gd`：自动执行固定操作保存初始、推箱中／后、结案与英文样张到 `artifacts/m1/`，生成真实 `docs/art/style_frame.png`；运行导入、全部 headless 测试、真实截图，逐张目检中英数字／裁切／对齐／四态，修复后保存完整输出到 `PROGRESS.md` 并更新任务与提交。
+- [x] **[1.00h]** 建立 `project.godot`：应用名与自定义用户目录、GL Compatibility、1280×720／`canvas_items`／`expand`、InputMap 方向键／WASD／Z／R、自动加载字号与语言入口；创建 `scenes/{app,game,ui,components}/`、`scripts/{core,services,presentation,ui}/`、`tests/`、`tools/`、`data/levels/`、`locale/`、`assets/{theme,fonts,art,shaders,audio/generated}/`。
+- [x] **[1.50h]** 实现 `scripts/core/level_definition.gd`、`level_parse_result.gd`、`board_state.gd`、`move_outcome.gd`、`rule_engine.gd`：JSON schema v1、尺寸 4 至 20、字符集、恰好 1 个玩家、至少 1 箱且箱数等于目标数、对象合法；四向移动、单箱推动、阻挡原因、计数、目标与胜利，全部不依赖节点。
+- [x] **[1.50h]** 建立自建 `tests/run_tests.gd`、断言工具与 `tests/unit/test_level_definition.gd`、`test_rule_engine.gd`：覆盖非法尺寸／字符／0 或 2 个玩家／箱数不等／无目标，以及撞墙、推单箱、箱前墙、不可推双箱、目标占用、过关判定、步数与推动次数；失败非零退出并输出通过／失败计数与详情。
+- [x] **[1.25h]** 实现 `scripts/core/game_session.gd` 与 `tests/unit/test_game_session.gd`：有效移动快照栈、连续 64 步撤销逐项还原玩家／箱子／步数／推动数、空栈安全 no-op、新分支、重开重置并清栈、胜利锁定；全部不依赖场景树。
+- [x] **[2.00h]** 收录 Cinzel 与 Noto Serif SC 字体及 OFL 原文；实现 `assets/theme/theme_tokens.gd`、`scripts/ui/ui_theme.gd`、`scripts/services/localization_service.gd`、`locale/translations.csv`：暗紫鎏金／羊皮纸／黄铜／钢灰／液态银／煤气灯常量，全局 Theme、9-slice 面板、黄铜按钮四态、系统语言首次检测、手动切换即时生效并写用户偏好。
+- [x] **[2.00h]** 自绘 `assets/art/` SVG 与 `assets/shaders/{parchment_grain,liquid_silver,gaslamp_glow,rain_veil}.gdshader`，实现暗紫案卷桌、纸页颗粒、黄铜包角箱、银镜目标、归位光、提灯棋子、HUD 怀表／齿轮／银镜与煤气灯雨丝；编写 `tools/generate_audio.py` 并生成可循环雨夜 BGM 与简单 SFX WAV，写 `CREDITS.md` 登记字体／自绘／生成资源。
+- [x] **[1.50h]** 实现 `scenes/app/main.tscn`、`scenes/game/gameplay.tscn`、`scenes/components/board_view.tscn`、`scenes/ui/hud.tscn`、`victory_overlay.tscn` 与控制器／视图脚本：加载 `data/levels/builtin_001.json` 教学关，InputMap 驱动规则；目标与 HUD 即时更新；0.09／0.11 秒 Tween 从当前视觉位置可重定向，快速连续输入不吞键、不双推、不错位，撤销／重开立即取消 Tween；过关显示结案报告、步数、推动数与“重玩”。
+- [x] **[1.25h]** 实现可复用的窗口 `--smoke`／`--capture` 路由与 `tools/capture_screenshots.gd`：自动执行固定操作保存初始、推箱中／后、结案与英文样张到 `artifacts/m1/`，生成真实 `docs/art/style_frame.png`；运行导入、全部 headless 测试、真实截图，逐张目检中英数字／裁切／对齐／四态，修复后保存完整输出到 `PROGRESS.md` 并更新任务与提交。
 
 **M1 退出条件：** 教学关可由真实 InputMap 完成走、推、撤销、重开与过关；规则和非法输入测试 0 失败；初始、操作后、结案与 `style_frame.png` 为实际窗口 PNG 且已目检；全部文本走 zh／en key；无角色形象，无旧视觉元素。
 
