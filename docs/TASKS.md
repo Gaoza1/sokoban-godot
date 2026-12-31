@@ -1,0 +1,113 @@
+# TASKS：M0 至 M6 执行清单
+
+版本：0.1（M0）<br>
+估算单位：小时；每项不超过 4 小时（半天）。`[x]` 只表示已有实际证据完成，M0 之后的条目全部保持未勾选，直到对应里程碑实际运行验证并提交。
+
+## 预算总览
+
+| 阶段 | 计划 | 任务估算合计 |
+| --- | ---: | ---: |
+| M0 计划与环境基线 | 2h | 2h |
+| M1 工程骨架与规则内核 | 8h | 8h |
+| M2 完整流程与持久化 | 6h | 6h |
+| M3 产品化主题与设置 | 6h | 6h |
+| M4 求解器与 30 关 | 8h | 8h |
+| M5 自定义关卡编辑器 | 10h | 10h |
+| M6 集成、打磨与发布 | 8h | 8h |
+| **计划合计** | **48h** | **48h** |
+| 风险缓冲 | 8h | 两个 4h 块，不预分配功能 |
+| **一周总容量** | **56h** | 7 天 × 约 8h |
+
+## M0 计划与环境基线（2h）
+
+- [x] **[0.25h]** 从上一轮会话原文恢复“项目总控”，还原 Markdown 标记并把已确认的 Godot 4.6 路径填入根 `AGENTS.md`。
+- [x] **[0.75h]** 记录系统、Git、Godot 版本与唯一安装；在临时目录完成 `project.godot` 导入、headless 启动、独立 GDScript 测试、真实窗口 PNG 截图、GitHub 连通与凭据、CC0／GUT 下载能力探查。
+- [x] **[0.75h]** 编写 `docs/SPEC.md`、`docs/DESIGN.md`、`docs/TASKS.md`、`docs/PROGRESS.md`，逐条映射验收、架构、预算与首轮证据。
+- [x] **[0.25h]** 添加 Godot 4 `.gitignore`，检查暂存内容只含 `AGENTS.md`、`.gitignore` 与四份文档，创建首提交 `chore: init repo with spec, design and task plan`。
+
+**等待爸爸的产品门禁（不计入 2h 工程预算）：** 确认 `DESIGN.md` 第 12 节五项；若同意公开建仓，再创建 `Gaoza1/sokoban-godot` 并配置 `origin`。未确认前不开始 M1。
+
+## M1 工程骨架与规则内核（8h）
+
+- [ ] **[1.00h]** 建立 `project.godot`：应用标识与自定义用户目录、GL Compatibility、1280×720／`canvas_items`／`expand`、输入动作表、自动加载入口占位；创建 `scenes/`、`scripts/{app,core,services,presentation,editor}/`、`tests/`、`tools/`、`data/levels/`、`locale/`、`assets/` 骨架。
+- [ ] **[1.50h]** 实现 `scripts/core/level_definition.gd`、`board_state.gd`、`move_outcome.gd`、`rule_engine.gd`：字符解析为地形／目标／占用，四向移动、单箱推动、阻挡原因、计数、目标与胜利判定，全部不依赖节点。
+- [ ] **[1.50h]** 建立 `tests/run_tests.gd` 与 `tests/unit/test_rule_engine.gd`、`tests/fixtures/*.json`：覆盖 `CORE-01` 至 `CORE-09`，包括撞墙／空格／边界、推双箱、箱子回推、玩家与箱子上目标、无效输入不改状态。
+- [ ] **[1.25h]** 实现 `scripts/core/game_session.gd` 与 `tests/unit/test_game_session.gd`：有效移动历史、至少 64 次连续撤销、初始撤销无操作、计数恢复、分支重写、重开、胜利锁定；覆盖 `CORE-11` 至 `CORE-15`。
+- [ ] **[1.50h]** 实现 `scenes/game/gameplay.tscn`、`scripts/presentation/gameplay_controller.gd`、`scenes/components/board_view.tscn`、`scenes/components/player_piece.tscn`、`crate_piece.tscn` 与相关脚本：把临时关卡状态画成棋盘，响应 `MoveOutcome` 做移动／推动 Tween、阻挡回弹、到位与胜利状态。
+- [ ] **[1.00h]** 接通 InputMap 的方向键／WASD、Z、R 到控制器；把简单 M1 测试关作为 `run/main_scene` 临时入口，手工走、推、撤销、重开并录制 M1 窗口截图到 `artifacts/m1/`。
+- [ ] **[0.25h]** 运行 `--import`、headless 全测试与窗口启动，保存输出，更新 `PROGRESS.md`／本清单，提交 `feat: implement deterministic sokoban rules and playable board`。
+
+**M1 退出条件：** 基础棋盘可由真实输入完成走、推、64 步撤销、立即重开，规则测试和窗口运行退出码 0。
+
+## M2 完整流程与持久化（6h）
+
+- [ ] **[1.00h]** 实现 `scripts/services/save_service.gd`、`save_schema.gd` 与默认数据：schema v1、三路音量／语言／全屏字段、解锁、完成集合、内置与自定义最佳步数、`.tmp`／`.bak` 原子写、损坏恢复与未来版本保护；存储根可注入。
+- [ ] **[1.00h]** 编写 `tests/unit/test_save_service.gd`、`tests/integration/test_progress_flow.gd`：临时目录往返、只接受更小最佳步数、顺序解锁、重置只清内置进度、截断 JSON 与半写临时文件恢复。
+- [ ] **[0.75h]** 实现 `scenes/app/main.tscn`、`scripts/app/main.gd`、`scripts/app/app_context.gd` 与 `scenes/screens/splash.tscn`：可跳过启动画面、约 1 秒进入菜单、统一转场、页面路由与重复输入防护。
+- [ ] **[0.75h]** 实现 `scenes/screens/main_menu.tscn`、`scenes/screens/level_select.tscn` 与 HUD 前的最小内置夹具目录：开始／继续、锁定与可玩卡片、最佳步数显示；M4 再替换为 30 关正式数据。
+- [ ] **[1.00h]** 实现 `scenes/ui/hud.tscn`、`pause_overlay.tscn`、`victory_overlay.tscn` 及 `scripts/presentation/gameplay_controller.gd` 的暂停／结算状态：暂停阻断输入、继续、重开、返回菜单、结算统计、新纪录、下一关、重玩、返回选关。
+- [ ] **[0.75h]** 接通 `GameSession` 通关信号 → 写最佳与解锁 → 结算显示，补齐 `tests/integration/test_game_flow.gd`；走通启动到过关再来一关的 headless 流程并保存 M2 截图。
+- [ ] **[0.75h]** 运行导入、自动测试、真实窗口人工流程，修复回归，更新 `PROGRESS.md`／本清单，提交 `feat: add full game flow and persistent progress`。
+
+**M2 退出条件：** 从启动到胜利再到下一关的闭环与重启后进度恢复均有自动测试和窗口证据。
+
+## M3 产品化主题与设置（6h）
+
+- [ ] **[0.75h]** 实现 `assets/theme/theme_tokens.gd`／主题资源：落地深海蓝、青绿、琥珀、珊瑚色板，字体层级，圆角、间距、阴影、按钮四态；替换默认控件外观。
+- [ ] **[1.25h]** 完成自绘矢量／程序绘制视觉：`assets/art/` 源文件或 `tile_canvas.gd` 绘制墙、地板、目标环、琥珀箱、归位箱、珊瑚玩家，加入到位脉冲、粒子、统一转场；对 960×540 至 1920×1080 实际窗口截图检查。
+- [ ] **[1.50h]** 实现 `scripts/services/audio_synth.gd`、`audio_director.gd` 与 Master／Music／SFX 总线：确定性生成移动、推箱、到位、过关、UI、错误 SFX 与无缝 BGM；接入事件并验证无缺失流、切页不叠音。
+- [ ] **[0.75h]** 实现 `scenes/ui/settings_dialog.tscn` 与控制：主音量／音乐／音效滑块即时生效、全屏切换、值写回 `SaveService`；自动测试总线与持久化。
+- [ ] **[0.75h]** 建立 `locale/translations.csv`，迁移所有界面字符串，实现自动系统语言、中英文即时切换、翻译键完整性测试；真实窗口检查中文与英文无缺字／截断。
+- [ ] **[1.00h]** 运行三档分辨率与中英文主要页面截图，修正溢出／对比／焦点问题，保存 M3 真实截图与测试输出，更新文档并提交 `feat: add unified theme, procedural audio and settings`。
+
+**M3 退出条件：** 至少主菜单、游戏、暂停、结算、设置的中英文真实截图通过审图，声音事件与设置测试全绿。
+
+## M4 求解器与 30 关战役（8h）
+
+- [ ] **[2.00h]** 实现 `scripts/core/solvability_solver.gd`、`solver_result.gd`、`solver_heuristics.gd`：静态距离与最小匹配下界、A* 完整状态、父指针路径回溯、步数／推动数并列规则、扩展预算与显式超时，不依赖场景树。
+- [ ] **[1.25h]** 实现 `scripts/core/deadlock_detector.gd` 与 `tests/unit/test_solver.gd`：已知最优、可解需绕行、无解、角落／墙线／2×2 死锁、超时分类；人工可核验小关断言最优步数与解重放。
+- [ ] **[1.00h]** 完成 `scripts/core/level_codec.gd` 的 JSON 解析／序列化与 `SKB1.` 字符串码、`level_validator.gd` 的结构错误码及对应测试；覆盖 `EDIT-13` 至 `EDIT-15` 的编解码层。
+- [ ] **[0.75h]** 定义 `data/levels/campaign.json` 与 `tools/validate_levels.gd`：按清单加载、校验模式、求解、重放解、比对 `reference`、汇总 30 关审计；任一失败退出非零。
+- [ ] **[0.75h]** 创作并录入教学与入门关 `builtin_001` 至 `builtin_010`：引入移动、单箱、目标、两箱、简单绕行；填写双语标题、标签、难度和求解结果。
+- [ ] **[0.75h]** 创作并录入进阶关 `builtin_011` 至 `builtin_020`：增加障碍、次序、通道与回推；逐关试玩可读性并保持难度非递减。
+- [ ] **[0.75h]** 创作并录入挑战关 `builtin_021` 至 `builtin_030`：多箱规划与更紧空间，避免靠重复体量制造难度；补齐参考最优值与可复现题面。
+- [ ] **[0.75h]** 运行全套求解审计、规则最优解重放与真实窗口逐段选关截图；修正不可解／非最优／难度断层，更新文档与 30 关证据，提交 `feat: add solver-verified 30-level campaign`。
+
+**M4 退出条件：** `campaign.json` 恰有 30 项，审计命令证明全部求解并吻合参考最优步数，选关真实显示 30 张有序卡片。
+
+## M5 自定义关卡编辑器（10h）
+
+- [ ] **[1.50h]** 实现 `scripts/editor/editor_model.gd` 与 `tests/unit/test_editor_model.gd`：空棋盘、六工具叠层规则、玩家唯一、目标与箱／玩家组合、删除、尺寸放大保留／缩小裁剪、4 至 20 边界、快照导出。
+- [ ] **[1.50h]** 实现 `scenes/editor/editor.tscn`、`scripts/editor/editor.gd`、`scenes/components/editor_board_view.gd`、`scripts/editor/palette_panel.gd`：工具选择、棋盘渲染、当前格预览、尺寸控件、操作栏、校验与自定义列表布局，支持 960×540 不溢出。
+- [ ] **[1.50h]** 接通左键拖拽笔刷、右键拖动删除、快速跨格线段插值、1 至 6 快捷键、尺寸变更确认、脏标记与离开／加载前确认；为指针映射与拖拽线段写模型／组件测试。
+- [ ] **[1.50h]** 实现 `scripts/editor/validation_panel.gd` 与异步校验调度：结构错误即时显示并定位；120ms 防抖后台求解、过期结果丢弃；按设计区分 `OK`、阻断错误／死锁／无解、需确认的超时草稿，并完成状态测试。
+- [ ] **[1.50h]** 实现 `scripts/services/custom_level_store.gd`、`scripts/editor/custom_level_panel.gd`：UUID、原子保存、列表、加载、确认删除、索引更新与损坏文件提示；集成测试覆盖重启往返与内置进度隔离。
+- [ ] **[1.00h]** 把 `GameplayController` 接入 `mode=TRIAL` 并实现编辑器试玩／返回：草稿深拷贝、F5／按钮、试玩徽标、暂停与结算“返回编辑”、不写内置进度、返回后标题／布局／工具／脏状态保持。
+- [ ] **[1.00h]** 实现 `scenes/ui/code_dialog.tscn` 与编辑器中导出／导入：`SKB1.` 生成、只读文本框、复制反馈、粘贴导入、逐层错误信息、新 UUID、原草稿保护；完成编解码往返与坏码 UI 测试。
+- [ ] **[0.50h]** 把自定义关卡接入选关区：缓存刷新、未验证徽标、启动自定义游玩、临时最佳、删除后刷新；跑编辑器→试玩→保存→选关→通关的集成测试与真实截图，更新文档并提交 `feat: add validated custom level editor`。
+
+**M5 退出条件：** 真实窗口中能从空白绘制一关、校验、试玩、返回、保存、重启加载、删除、导出并在另一个空白草稿导入成功。
+
+## M6 集成、打磨与发布证据（8h）
+
+- [ ] **[1.00h]** 完成产品化收尾：统一转场、目标点亮、过关粒子与音频时机，检查快速连续输入、暂停／设置叠层、切页释放、动画与权威状态对齐；修掉视觉硬伤。
+- [ ] **[1.50h]** 扩充并运行端到端自动回归：全流程、64 步撤销、重开、最佳／解锁／重置、损坏存档、30 关审计、编辑器全部状态、字符串码、输入动作与手柄事件映射；修复失败并保留完整输出。
+- [ ] **[1.50h]** 完成 `tools/capture_screenshots.gd` 与真实窗口截图套：自动遍历关键页面、三档分辨率、中英文，保存非空 PNG 到 `artifacts/m6/screenshots/` 与 manifest；如窗口异常则贴原始错误并排查，不用探针图替代。
+- [ ] **[1.50h]** 人工验收矩阵：逐项对照 `SPEC.md`，检查鼠标／键盘／可用手柄、音效听感、BGM 循环、全屏恢复、安装目录无用户存档污染；记录缺陷、修复再复测。
+- [ ] **[1.50h]** 完成 `README.md`、`LICENSE`、`CREDITS.md`：玩法、操作、从零导入运行、测试、截图、编辑器、JSON schema、字符串码、目录、存档、致谢、许可、已知限制；同步 `SPEC/DESIGN/TASKS/PROGRESS`。
+- [ ] **[0.75h]** 安装 Godot 4.6 官方匹配的 Windows 导出模板，生成被忽略的 `build/windows/` 成品并实际启动；在全新临时克隆按 README 导入、跑测试、启动，确认没有依赖本机缓存。
+- [ ] **[0.25h]** 最终检查 `git status`、提交树、许可证与进度证据，提交 `docs: finalize product polish, evidence and release documentation`；若已授权公开远程，推送并记录最终 URL。
+
+**M6 退出条件：** `SPEC.md` 发布门禁全部有证据关闭，自动测试全绿，真实截图套完成，Windows 导出与干净克隆可运行，工作树干净。
+
+## 风险缓冲（8h，不预分配功能）
+
+- [ ] **[4.00h]** 缓冲块 A：吸收求解器性能、编辑器拖拽／校验、Godot 4.6 兼容或真实渲染问题；只做缺陷修复、回归和证据更新。
+- [ ] **[4.00h]** 缓冲块 B：吸收平台导出、字体回退、音频或人工验收发现的问题；若无需使用则保留为提前交付余量。
+
+## 执行纪律
+
+1. 先完成当前里程碑的验证与提交，再开始下一里程碑；任何失败先保留原始报错并复现。
+2. 每个任务完成时记录实际命令、退出码、测试汇总、截图或产物路径；不删除失败测试、不放宽断言。
+3. 任务估算超出 4 小时就继续拆分；发现实际估算持续偏离预算，立即更新预算表与风险，不静默挤压测试。
+4. 结构、输入、关卡格式、存档字段或产品决策变化时，同一次修改同步规格、设计、任务和进度。

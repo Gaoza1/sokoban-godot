@@ -1,0 +1,24 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Godot-specific ignores
+export.cfg
+export_credentials.cfg
+
+# Imported translations (automatically generated from CSV files)
+*.translation
+
+# Mono-specific ignores
+.mono/
+data_*/
+mono_crash.*.json
+
+# Local verification evidence and exported builds stay out of the source repository
+/artifacts/
+/build/
+*.log
+
+# Editor and operating-system noise
+.DS_Store
+Thumbs.db
