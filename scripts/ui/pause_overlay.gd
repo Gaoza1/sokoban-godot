@@ -3,6 +3,7 @@ extends Control
 
 signal resume_requested
 signal restart_requested
+signal settings_requested
 signal main_menu_requested
 
 var _dim: ColorRect
@@ -58,10 +59,11 @@ func retranslate(locale_code: String) -> void:
 	_locale_code = locale_code
 	if _sheet == null:
 		return
-	var heading := UiTheme.heading_font_for(locale_code)
-	var body := UiTheme.cjk_font()
+	var heading := UiTheme.font_heading(locale_code)
+	var display := UiTheme.font_display(locale_code)
+	var body := UiTheme.font_body(locale_code)
 	_kicker.text = Loc.text("PAUSE_KICKER")
-	_kicker.add_theme_font_override("font", heading)
+	_kicker.add_theme_font_override("font", display if locale_code.begins_with("zh") else heading)
 	_kicker.add_theme_font_size_override("font_size", 36 if locale_code.begins_with("zh") else 32)
 	_kicker.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 	if _level != null:
@@ -79,11 +81,10 @@ func retranslate(locale_code: String) -> void:
 	_subtitle.add_theme_color_override("font_color", Color(ThemeTokens.PAPER_INK, 0.80))
 	_resume_button.text = Loc.text("PAUSE_RESUME")
 	_restart_button.text = Loc.text("PAUSE_RESTART")
-	_settings_button.text = Loc.text("PAUSE_SETTINGS_DISABLED")
+	_settings_button.text = Loc.text("PAUSE_SETTINGS")
 	_menu_button.text = Loc.text("PAUSE_MAIN_MENU")
 	for button in [_resume_button, _restart_button, _settings_button, _menu_button]:
 		button.add_theme_font_size_override("font_size", 19 if locale_code.begins_with("zh") else 17)
-	_settings_button.tooltip_text = Loc.text("MENU_DISABLED_HINT")
 
 
 func _build() -> void:
@@ -128,7 +129,7 @@ func _build() -> void:
 	_restart_button = _make_button(buttons)
 	_restart_button.pressed.connect(func() -> void: restart_requested.emit())
 	_settings_button = _make_button(buttons)
-	_settings_button.disabled = true
+	_settings_button.pressed.connect(func() -> void: settings_requested.emit())
 	_menu_button = _make_button(buttons)
 	_menu_button.pressed.connect(func() -> void: main_menu_requested.emit())
 

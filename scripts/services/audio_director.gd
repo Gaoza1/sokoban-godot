@@ -19,6 +19,7 @@ var _next_voice: int = 0
 
 
 func _ready() -> void:
+	add_to_group("audio_directors")
 	_ensure_bus("Music")
 	_ensure_bus("SFX")
 	for key: String in SFX_FILES:
@@ -82,6 +83,45 @@ func play_outcome(outcome: MoveOutcome) -> void:
 
 func has_all_streams() -> bool:
 	return _sfx_streams.size() == SFX_FILES.size() and _music_player != null and _music_player.stream != null
+
+
+func apply_settings(settings: Dictionary) -> void:
+	set_bus_linear_volume("Master", float(settings.get("master_volume", 0.8)))
+	set_bus_linear_volume("Music", float(settings.get("music_volume", 0.55)))
+	set_bus_linear_volume("SFX", float(settings.get("sfx_volume", 0.75)))
+
+
+func set_bus_linear_volume(bus_name: String, linear_value: float) -> void:
+	var index := AudioServer.get_bus_index(bus_name)
+	if index < 0:
+		return
+	var clamped := clampf(linear_value, 0.0, 1.0)
+	if clamped <= 0.0001:
+		AudioServer.set_bus_mute(index, true)
+		AudioServer.set_bus_volume_db(index, -80.0)
+	else:
+		AudioServer.set_bus_mute(index, false)
+		AudioServer.set_bus_volume_db(index, linear_to_db(clamped))
+
+
+func get_bus_linear_volume(bus_name: String) -> float:
+	var index := AudioServer.get_bus_index(bus_name)
+	if index < 0 or AudioServer.is_bus_mute(index):
+		return 0.0
+	return db_to_linear(AudioServer.get_bus_volume_db(index))
+
+
+func playback_snapshot() -> Dictionary:
+	return {
+		"music_playing": _music_player != null and _music_player.playing,
+		"music_player_instances": 1 if _music_player != null else 0,
+		"sfx_voice_instances": _sfx_players.size(),
+		"music_bus": String(_music_player.bus) if _music_player != null else "",
+		"sfx_buses": _sfx_players.map(func(player: AudioStreamPlayer) -> String: return String(player.bus)),
+		"master_db": AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Master")),
+		"music_db": AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")),
+		"sfx_db": AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX"))
+	}
 
 
 func shutdown() -> void:

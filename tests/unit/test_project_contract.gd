@@ -29,15 +29,27 @@ func run(t: RefCounted) -> void:
 	)
 
 	t.test("OFL fonts and license originals are bundled", func() -> void:
-		for path in [ThemeTokens.HEADING_FONT_PATH, ThemeTokens.CJK_FONT_PATH]:
+		var font_paths := [
+			ThemeTokens.DISPLAY_FONT_EN_PATH, ThemeTokens.DISPLAY_FONT_ZH_PATH,
+			ThemeTokens.HEADING_FONT_EN_PATH, ThemeTokens.BODY_FONT_EN_PATH, ThemeTokens.CJK_FONT_PATH
+		]
+		for path in font_paths:
 			t.check(FileAccess.file_exists(path), "font exists: %s" % path)
 			var bytes := FileAccess.get_file_as_bytes(path)
 			t.check(bytes.size() > 100_000, "font has real payload: %s (%d bytes)" % [path, bytes.size()])
 			t.check(bytes.size() >= 4 and bytes[0] == 0 and bytes[1] == 1 and bytes[2] == 0 and bytes[3] == 0, "TrueType magic: %s" % path)
-		for license_path in ["res://assets/fonts/licenses/Cinzel-OFL.txt", "res://assets/fonts/licenses/NotoSerifSC-OFL.txt"]:
+		for license_path in [
+			"res://assets/fonts/licenses/GrenzeGotisch-OFL.txt",
+			"res://assets/fonts/licenses/IMFellEnglishSC-OFL.txt",
+			"res://assets/fonts/licenses/IMFellEnglish-OFL.txt",
+			"res://assets/fonts/licenses/NotoSerifSC-OFL.txt",
+			"res://assets/fonts/licenses/ZCOOLXiaoWei-OFL.txt"
+		]:
 			t.check(FileAccess.file_exists(license_path), "license exists: %s" % license_path)
 			var license_text := FileAccess.get_file_as_string(license_path)
 			t.check(license_text.contains("SIL Open Font License"), "OFL text present: %s" % license_path)
+		t.check(not FileAccess.file_exists("res://assets/fonts/Cinzel-Variable.ttf"), "removed Cinzel font is absent")
+		t.check(not FileAccess.file_exists("res://assets/fonts/licenses/Cinzel-OFL.txt"), "removed Cinzel license is absent")
 	)
 
 	t.test("generated WAV assets load with expected durations", func() -> void:
@@ -173,6 +185,43 @@ func run(t: RefCounted) -> void:
 			t.check(paper.content_margin_left >= 24.0 and paper.content_margin_right >= 24.0 and paper.content_margin_top >= 24.0 and paper.content_margin_bottom >= 24.0, "%s four-side padding >= 24" % type_name)
 		t.check(ResourceLoader.exists("res://scripts/ui/notebook_sheet.gd"), "reusable notebook sheet component exists")
 		t.check(ResourceLoader.exists("res://scenes/ui/pause_overlay.tscn"), "pause overlay scene exists")
+		t.equal(ThemeTokens.BUTTON_PAD_X, 40, "button horizontal content margin clears the brass rivet head")
+	)
+
+	t.test("M3 typography role tokens select approved fonts, weights and tracking", func() -> void:
+		var weight_tag := TextServerManager.get_primary_interface().name_to_tag("wght")
+		var display_en := UiTheme.font_display("en") as FontVariation
+		t.check(display_en != null and display_en.base_font.resource_path == ThemeTokens.DISPLAY_FONT_EN_PATH, "English display uses Grenze Gotisch variable")
+		t.equal(int(display_en.variation_opentype.get(weight_tag, 0)), 700, "Grenze display weight 700 Bold")
+		t.equal(display_en.spacing_glyph, 1, "Grenze display tracking")
+		var display_zh := UiTheme.font_display("zh_CN") as FontVariation
+		t.check(display_zh != null and display_zh.base_font.resource_path == ThemeTokens.DISPLAY_FONT_ZH_PATH, "Chinese display uses ZCOOL XiaoWei")
+		t.equal(display_zh.spacing_glyph, 3, "Chinese display title tracking about +0.05em at display sizes")
+		t.check(display_zh.fallbacks.size() == 1, "ZCOOL has Noto fallback for missing glyphs")
+		var heading_en := UiTheme.font_heading("en") as FontVariation
+		t.check(heading_en.base_font.resource_path == ThemeTokens.HEADING_FONT_EN_PATH and heading_en.spacing_glyph == 1, "English heading/button uses IM Fell English SC with tracking")
+		var button_en := UiTheme.font_button("en") as FontVariation
+		t.check(button_en.base_font.resource_path == ThemeTokens.HEADING_FONT_EN_PATH, "English button role uses IM Fell English SC")
+		var body_en := UiTheme.font_body("en") as FontVariation
+		t.check(body_en.base_font.resource_path == ThemeTokens.BODY_FONT_EN_PATH and body_en.fallbacks.size() == 1, "English body uses IM Fell English with Noto fallback")
+		var body_zh := UiTheme.font_body("zh_CN") as FontVariation
+		t.check(body_zh.base_font.resource_path == ThemeTokens.CJK_FONT_PATH, "Chinese body uses bundled Noto Serif SC")
+		t.equal(int(body_zh.variation_opentype.get(weight_tag, 0)), 500, "Chinese body Medium weight 500")
+		var button_zh := UiTheme.font_button("zh_CN") as FontVariation
+		t.equal(int(button_zh.variation_opentype.get(weight_tag, 0)), 600, "Chinese button SemiBold weight 600")
+		var numeric := UiTheme.font_numeric() as FontVariation
+		t.check(numeric.base_font.resource_path == ThemeTokens.CJK_FONT_PATH, "HUD numeric uses Noto Serif SC digits, never blackletter")
+		t.equal(int(numeric.variation_opentype.get(weight_tag, 0)), 600, "numeric weight 600")
+		t.equal(numeric.spacing_glyph, 1, "numeric tracking for HUD alignment")
+		t.check(UiTheme.font_brand().base_font.resource_path == ThemeTokens.DISPLAY_FONT_EN_PATH, "Chinese decorative brand line uses approved blackletter")
+		var active_files: Array[String] = []
+		_collect_gd("res://scripts/ui", active_files)
+		_collect_gd("res://scripts/presentation", active_files)
+		active_files.append("res://assets/theme/theme_tokens.gd")
+		for path in active_files:
+			var source := FileAccess.get_file_as_string(path)
+			t.check(not source.contains("Cinzel"), "removed Cinzel has no active source reference: %s" % path)
+			t.check(not source.contains("heading_font_for") and not source.contains("cjk_font()"), "screens use role tokens only: %s" % path)
 	)
 
 

@@ -110,3 +110,28 @@ NOTICE_BACKUP_RECOVERED,主存档未能读取，已从最近一份完整备份�
 NOTICE_CORRUPT_DEFAULT,存档已损坏，原件已另存，现以全新案卷开始。,"The save was damaged and archived. A fresh ledger has been opened."
 NOTICE_LOCALE_MIGRATED,已把旧版语言选择迁入新的案卷存档。,Your earlier language choice was moved into the new save.
 NOTICE_STORAGE_UNAVAILABLE,无法写入存档目录。本次调查以只读方式继续。,The save folder is unavailable. This session continues read-only.
+MENU_SETTINGS_ACTIVE,设置,Settings
+MENU_EDITOR_HINT,关卡编辑器将在 M5 接入。,"The level editor arrives in M5."
+PAUSE_SETTINGS,设置,Settings
+SETTINGS_TITLE,设置,Settings
+SETTINGS_SUBTITLE,雨夜调查的偏好会被记入案卷。,"Preferences for the night's investigation are kept with the case file."
+SETTINGS_AUDIO_HEADING,声音,AUDIO
+SETTINGS_MASTER,主音量,Master volume
+SETTINGS_MUSIC,音乐,Music
+SETTINGS_SFX,音效,Sound effects
+SETTINGS_FULLSCREEN,全屏显示,Fullscreen
+SETTINGS_ON,已开启,ON
+SETTINGS_OFF,已关闭,OFF
+SETTINGS_LANGUAGE,语言,Language
+SETTINGS_LANG_AUTO,跟随系统,AUTO
+SETTINGS_LANG_ZH,中文,中文
+SETTINGS_LANG_EN,English,English
+SETTINGS_RESET,重置闯关进度…,Reset built-in progress…
+SETTINGS_CLOSE,完成,DONE
+SETTINGS_HINT,方向键调整滑块 · Esc 返回,ARROWS ADJUST SLIDERS · ESC RETURNS
+SETTINGS_RESET_TITLE,重置闯关进度？,RESET BUILT-IN PROGRESS?
+SETTINGS_RESET_BODY,只会清除内置关卡的解锁、完成记录与最佳步数；声音、语言、全屏、自定义最佳与自定义关卡都会保留。,"Only built-in unlock, completion and best-step records will be cleared. Audio, language, fullscreen, custom bests and custom levels are preserved."
+SETTINGS_RESET_CONFIRM,确认重置,RESET PROGRESS
+SETTINGS_RESET_CANCEL,保留进度,KEEP PROGRESS
+SETTINGS_RESET_DONE,内置闯关进度已重置。,Built-in progress has been reset.
+SETTINGS_READ_ONLY,存档为只读，本次更改无法保存。,The save is read-only. Changes cannot be persisted.

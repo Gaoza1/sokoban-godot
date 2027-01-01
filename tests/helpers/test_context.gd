@@ -5,6 +5,7 @@ var tests_failed: int = 0
 var assertions_passed: int = 0
 var assertions_failed: int = 0
 var failures: Array[String] = []
+var tree: SceneTree
 var _suite: String = ""
 var _case: String = ""
 

@@ -2,6 +2,7 @@ class_name GameplayController
 extends Control
 
 signal navigate_requested(route: StringName, payload: Dictionary)
+signal settings_requested
 
 const ACTION_DIRECTIONS := {
 	"move_up": Vector2i.UP,
@@ -167,6 +168,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			audio.play_sfx("ui")
 			toggle_pause()
 		return
+	if _paused and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		audio.play_sfx("ui")
+		_close_pause()
+		return
 	# Modal layers block movement, undo and restart shortcuts completely.
 	if victory.visible or _paused:
 		return
@@ -271,6 +277,7 @@ func _build_scene() -> void:
 		audio.play_sfx("ui")
 		restart_level()
 	)
+	pause_overlay.settings_requested.connect(func() -> void: settings_requested.emit())
 	pause_overlay.main_menu_requested.connect(func() -> void:
 		audio.play_sfx("ui")
 		_victory_generation += 1

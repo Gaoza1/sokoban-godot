@@ -58,7 +58,7 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	text = ""
-	custom_minimum_size = Vector2(0.0, 148.0)
+	custom_minimum_size = Vector2(0.0, 154.0)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_kicker_label = _make_label()
 	_title_label = _make_label()
@@ -79,8 +79,8 @@ func retranslate(locale_code: String) -> void:
 	_locale_code = locale_code
 	if _kicker_label == null or _entry.is_empty():
 		return
-	var heading := UiTheme.heading_font_for(locale_code)
-	var body := UiTheme.cjk_font()
+	var heading := UiTheme.font_heading(locale_code)
+	var body := UiTheme.font_body(locale_code)
 	var level: LevelDefinition = _entry["definition"]
 	var number := int(_entry["number"])
 	_kicker_label.text = Loc.text("CARD_CASE_NUMBER", [number])
@@ -91,8 +91,6 @@ func retranslate(locale_code: String) -> void:
 	_title_label.add_theme_font_override("font", heading)
 	_title_label.add_theme_font_size_override("font_size", 24 if locale_code.begins_with("zh") else 22)
 	_title_label.add_theme_color_override("font_color", Color(ThemeTokens.PAPER_INK, 0.52 if not _unlocked else 1.0))
-	custom_minimum_size.y = 148.0 if locale_code.begins_with("zh") else 174.0
-	_badge.position.y = 46.0 if locale_code.begins_with("zh") else 60.0
 	var status_key := "CARD_STATUS_LOCKED"
 	if _completed:
 		status_key = "CARD_STATUS_SEALED"
@@ -119,16 +117,19 @@ func _layout_children() -> void:
 	var width := maxf(140.0, size.x - 126.0)
 	_kicker_label.position = Vector2(100.0, 24.0)
 	_kicker_label.size = Vector2(width, 20.0)
-	_title_label.position = Vector2(100.0, 47.0)
-	if _locale_code.begins_with("zh"):
-		_title_label.size = Vector2(width, 54.0)
-		_status_label.position = Vector2(100.0, 104.0)
-		_status_label.size = Vector2(width, 20.0)
-	else:
-		_title_label.position.y = 48.0
-		_title_label.size = Vector2(width, 72.0)
-		_status_label.position = Vector2(100.0, 128.0)
-		_status_label.size = Vector2(width, 22.0)
+	_title_label.position = Vector2(100.0, 48.0)
+	_title_label.size = Vector2(width, 54.0)
+	# IM Fell English SC has generous ascenders/descenders. Measure wrapped text
+	# and grow the index card instead of shrinking the type or overlapping status.
+	var measured_title_height := maxf(54.0, _title_label.get_minimum_size().y)
+	_title_label.size = Vector2(width, measured_title_height)
+	var status_y := 48.0 + measured_title_height + 6.0
+	_status_label.position = Vector2(100.0, status_y)
+	_status_label.size = Vector2(width, 22.0)
+	var required_height := ceilf(status_y + 22.0 + 24.0)
+	if absf(custom_minimum_size.y - required_height) > 0.1:
+		custom_minimum_size.y = required_height
+	_badge.position.y = (required_height - 56.0) * 0.5
 
 
 func _apply_styles() -> void:

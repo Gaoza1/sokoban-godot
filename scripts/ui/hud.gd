@@ -133,13 +133,13 @@ func retranslate(locale_code: String) -> void:
 	if _kicker_label == null:
 		return
 	_kicker_label.text = "%s  ·  %s" % [Loc.text("GAME_TITLE"), Loc.text("HUD_LEVEL_FORMAT", [int(_level_number)])]
-	_kicker_label.add_theme_font_override("font", UiTheme.cjk_font())
+	_kicker_label.add_theme_font_override("font", UiTheme.font_heading(locale_code))
 	_kicker_label.add_theme_font_size_override("font_size", 12)
 	_kicker_label.add_theme_color_override("font_color", ThemeTokens.GOLD)
 	_kicker_label.add_theme_color_override("font_shadow_color", Color(ThemeTokens.NIGHT_DEEP, 0.9))
 
 	_level_title_label.text = _level.localized_title(locale_code) if _level != null else ""
-	_level_title_label.add_theme_font_override("font", UiTheme.heading_font_for(locale_code))
+	_level_title_label.add_theme_font_override("font", UiTheme.font_heading(locale_code))
 	_level_title_label.add_theme_font_size_override("font_size", 23 if locale_code.begins_with("zh") else 20)
 	_level_title_label.add_theme_color_override("font_color", ThemeTokens.PAPER)
 	_level_title_label.add_theme_color_override("font_shadow_color", Color(ThemeTokens.NIGHT_DEEP, 0.95))
@@ -147,10 +147,10 @@ func retranslate(locale_code: String) -> void:
 	_level_title_label.add_theme_constant_override("shadow_offset_y", 2)
 
 	_best_caption_label.text = Loc.text("HUD_BEST")
-	_best_caption_label.add_theme_font_override("font", UiTheme.cjk_font())
+	_best_caption_label.add_theme_font_override("font", UiTheme.font_heading(locale_code))
 	_best_caption_label.add_theme_font_size_override("font_size", 12)
 	_best_caption_label.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
-	_best_value_label.add_theme_font_override("font", UiTheme.heading_font())
+	_best_value_label.add_theme_font_override("font", UiTheme.font_numeric())
 	_best_value_label.add_theme_font_size_override("font_size", 25)
 	_best_value_label.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 	_refresh_best()

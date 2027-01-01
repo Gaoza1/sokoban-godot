@@ -82,14 +82,16 @@ func retranslate(locale_code: String) -> void:
 	_locale_code = locale_code
 	if _sheet == null:
 		return
-	var heading := UiTheme.heading_font_for(locale_code)
-	var body := UiTheme.cjk_font()
+	var heading := UiTheme.font_heading(locale_code)
+	var display := UiTheme.font_display(locale_code)
+	var body := UiTheme.font_body(locale_code)
+	var numeric := UiTheme.font_numeric()
 	_report_label.text = Loc.text("WIN_REPORT_LABEL")
-	_report_label.add_theme_font_override("font", body)
+	_report_label.add_theme_font_override("font", heading)
 	_report_label.add_theme_font_size_override("font_size", 15)
 	_report_label.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_title_label.text = Loc.text("WIN_FINAL_TITLE" if not _has_next and _level != null else "WIN_TITLE")
-	_title_label.add_theme_font_override("font", heading)
+	_title_label.add_theme_font_override("font", display)
 	_title_label.add_theme_font_size_override("font_size", 45 if locale_code.begins_with("zh") else 38)
 	_title_label.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 	_subtitle_label.text = Loc.text("WIN_FINAL_SUMMARY" if not _has_next and _level != null else "WIN_SUBTITLE")
@@ -97,11 +99,11 @@ func retranslate(locale_code: String) -> void:
 	_subtitle_label.add_theme_font_size_override("font_size", 18)
 	_subtitle_label.add_theme_color_override("font_color", Color(ThemeTokens.PAPER_INK, 0.82))
 	for caption in [_steps_caption, _pushes_caption, _best_caption]:
-		caption.add_theme_font_override("font", body)
+		caption.add_theme_font_override("font", heading)
 		caption.add_theme_font_size_override("font_size", 14)
 		caption.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	for value_label in [_steps_value, _pushes_value, _best_value]:
-		value_label.add_theme_font_override("font", heading)
+		value_label.add_theme_font_override("font", numeric)
 		value_label.add_theme_font_size_override("font_size", 36)
 		value_label.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 	_steps_caption.text = Loc.text("WIN_MOVES")

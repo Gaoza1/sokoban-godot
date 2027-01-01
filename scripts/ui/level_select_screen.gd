@@ -82,11 +82,11 @@ func _build_shell() -> void:
 	_fixture_note = _label(Vector2(78.0, 588.0), Vector2(436.0, 34.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_fixture_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	_unlock_rule = _label(Vector2(668.0, 66.0), Vector2(468.0, 28.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_unlock_rule = _label(Vector2(668.0, 62.0), Vector2(468.0, 28.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_cards_box = VBoxContainer.new()
-	_cards_box.position = Vector2(668.0, 100.0)
-	_cards_box.size = Vector2(468.0, 548.0)
-	_cards_box.add_theme_constant_override("separation", ThemeTokens.SPACE_2)
+	_cards_box.position = Vector2(668.0, 98.0)
+	_cards_box.size = Vector2(468.0, 550.0)
+	_cards_box.add_theme_constant_override("separation", ThemeTokens.SPACE_1)
 	_sheet.add_child(_cards_box)
 	_feedback_timer = Timer.new()
 	_feedback_timer.one_shot = true
@@ -112,16 +112,18 @@ func retranslate(locale_code: String) -> void:
 	_locale_code = locale_code
 	if _sheet == null:
 		return
-	var heading := UiTheme.heading_font_for(locale_code)
-	var body := UiTheme.cjk_font()
+	var heading := UiTheme.font_heading(locale_code)
+	var display := UiTheme.font_display(locale_code)
+	var body := UiTheme.font_body(locale_code)
+	var numeric := UiTheme.font_numeric()
 	var completed := _save.completed_count()
 	var total := _save.level_ids.size()
 	_kicker.text = Loc.text("SELECT_KICKER")
-	_kicker.add_theme_font_override("font", body)
+	_kicker.add_theme_font_override("font", heading)
 	_kicker.add_theme_font_size_override("font_size", 15)
 	_kicker.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_heading.text = Loc.text("SELECT_HEADING")
-	_heading.add_theme_font_override("font", heading)
+	_heading.add_theme_font_override("font", display if locale_code.begins_with("zh") else heading)
 	_heading.add_theme_font_size_override("font_size", 38 if locale_code.begins_with("zh") else 34)
 	_heading.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 	_rule_label.text = Loc.text("SELECT_UNLOCK_RULE")
@@ -129,7 +131,7 @@ func retranslate(locale_code: String) -> void:
 	_rule_label.add_theme_font_size_override("font_size", 18)
 	_rule_label.add_theme_color_override("font_color", Color(ThemeTokens.PAPER_INK, 0.84))
 	_progress_label.text = Loc.text("SELECT_PROGRESS_FORMAT", [completed, total])
-	_progress_label.add_theme_font_override("font", heading)
+	_progress_label.add_theme_font_override("font", numeric)
 	_progress_label.add_theme_font_size_override("font_size", 25 if locale_code.begins_with("zh") else 22)
 	_progress_label.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 	if completed == 0:

@@ -3,11 +3,13 @@ extends Control
 
 signal continue_requested
 signal select_requested
+signal settings_requested
 signal quit_requested
 
 var _sheet: NotebookSheet
 var _kicker: Label
 var _title: Label
+var _brand_label: Label
 var _subtitle: Label
 var _tagline: Label
 var _volume_label: Label
@@ -47,8 +49,9 @@ func _build() -> void:
 	add_child(_sheet)
 
 	_kicker = _sheet_label(Vector2(78.0, 78.0), Vector2(432.0, 26.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_title = _sheet_label(Vector2(76.0, 118.0), Vector2(438.0, 140.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_title = _sheet_label(Vector2(76.0, 108.0), Vector2(438.0, 126.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_brand_label = _sheet_label(Vector2(80.0, 230.0), Vector2(430.0, 30.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_subtitle = _sheet_label(Vector2(78.0, 266.0), Vector2(430.0, 36.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_tagline = _sheet_label(Vector2(78.0, 320.0), Vector2(430.0, 82.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -84,7 +87,7 @@ func _build() -> void:
 	_select_button.pressed.connect(func() -> void: select_requested.emit())
 	_settings_button = _make_menu_button()
 	_settings_button.name = "SettingsButton"
-	_settings_button.disabled = true
+	_settings_button.pressed.connect(func() -> void: settings_requested.emit())
 	_editor_button = _make_menu_button()
 	_editor_button.name = "EditorButton"
 	_editor_button.disabled = true
@@ -102,18 +105,25 @@ func retranslate(locale_code: String) -> void:
 	_locale_code = locale_code
 	if _sheet == null:
 		return
-	var heading := UiTheme.heading_font_for(locale_code)
-	var body := UiTheme.cjk_font()
+	var heading := UiTheme.font_heading(locale_code)
+	var display := UiTheme.font_display(locale_code)
+	var body := UiTheme.font_body(locale_code)
+	var numeric := UiTheme.font_numeric()
 	_kicker.text = Loc.text("MENU_NOTEBOOK_VOLUME")
-	_kicker.add_theme_font_override("font", body)
+	_kicker.add_theme_font_override("font", heading)
 	_kicker.add_theme_font_size_override("font_size", 15)
 	_kicker.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_title.text = Loc.text("GAME_TITLE")
-	_title.add_theme_font_override("font", heading)
-	_title.add_theme_font_size_override("font_size", 64 if locale_code.begins_with("zh") else 46)
+	_title.add_theme_font_override("font", display)
+	_title.add_theme_font_size_override("font_size", 64 if locale_code.begins_with("zh") else 44)
 	_title.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
+	_brand_label.text = UiTheme.BRAND_WORDMARK
+	_brand_label.visible = locale_code.begins_with("zh")
+	_brand_label.add_theme_font_override("font", UiTheme.font_brand())
+	_brand_label.add_theme_font_size_override("font_size", 22)
+	_brand_label.add_theme_color_override("font_color", Color(ThemeTokens.BRASS_DARK, 0.92))
 	_subtitle.text = Loc.text("GAME_SUBTITLE")
-	_subtitle.add_theme_font_override("font", body)
+	_subtitle.add_theme_font_override("font", heading)
 	_subtitle.add_theme_font_size_override("font_size", 20 if locale_code.begins_with("zh") else 17)
 	_subtitle.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_tagline.text = Loc.text("MENU_TAGLINE")
@@ -121,11 +131,11 @@ func retranslate(locale_code: String) -> void:
 	_tagline.add_theme_font_size_override("font_size", 19)
 	_tagline.add_theme_color_override("font_color", Color(ThemeTokens.PAPER_INK, 0.84))
 	_volume_label.text = Loc.text("MENU_NOTEBOOK_VOLUME")
-	_volume_label.add_theme_font_override("font", body)
+	_volume_label.add_theme_font_override("font", heading)
 	_volume_label.add_theme_font_size_override("font_size", 13)
 	_volume_label.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_progress_label.text = Loc.text("MENU_PROGRESS_FORMAT", [_save.completed_count(), _save.level_ids.size()])
-	_progress_label.add_theme_font_override("font", heading)
+	_progress_label.add_theme_font_override("font", numeric)
 	_progress_label.add_theme_font_size_override("font_size", 22 if locale_code.begins_with("zh") else 19)
 	_progress_label.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 
@@ -133,12 +143,11 @@ func retranslate(locale_code: String) -> void:
 	var all_complete := _save.next_playable_level().is_empty()
 	_continue_button.text = Loc.text("MENU_CONTINUE_START" if no_progress else ("MENU_REVISIT" if all_complete else "MENU_CONTINUE"))
 	_select_button.text = Loc.text("MENU_SELECT")
-	_settings_button.text = Loc.text("MENU_SETTINGS_DISABLED")
+	_settings_button.text = Loc.text("MENU_SETTINGS_ACTIVE")
 	_editor_button.text = Loc.text("MENU_EDITOR_DISABLED")
 	_exit_button.text = Loc.text("MENU_EXIT")
-	for button in [_continue_button, _select_button, _settings_button, _editor_button, _exit_button]:
-		button.tooltip_text = Loc.text("MENU_DISABLED_HINT") if button.disabled else ""
-	_disabled_hint.text = Loc.text("MENU_DISABLED_HINT")
+	_editor_button.tooltip_text = Loc.text("MENU_EDITOR_HINT")
+	_disabled_hint.text = Loc.text("MENU_EDITOR_HINT")
 	_disabled_hint.add_theme_font_override("font", body)
 	_disabled_hint.add_theme_font_size_override("font_size", 13)
 	_disabled_hint.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)

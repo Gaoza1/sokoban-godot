@@ -73,11 +73,11 @@ func retranslate(locale_code: String) -> void:
 		"targets":
 			key = "HUD_TARGETS"
 	_caption_label.text = Loc.text(key)
-	_caption_label.add_theme_font_override("font", UiTheme.cjk_font())
+	_caption_label.add_theme_font_override("font", UiTheme.font_heading(locale_code))
 	_caption_label.add_theme_font_size_override("font_size", 13)
 	_caption_label.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_caption_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
-	_value_label.add_theme_font_override("font", UiTheme.heading_font_for(locale_code))
+	_value_label.add_theme_font_override("font", UiTheme.font_numeric())
 	_value_label.add_theme_font_size_override("font_size", 28)
 	_value_label.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 	_value_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))

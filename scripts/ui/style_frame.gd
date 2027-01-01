@@ -52,8 +52,11 @@ func retranslate(locale_code: String) -> void:
 	if _title_label == null:
 		return
 	var loc := get_node("/root/Loc")
-	var heading := UiTheme.heading_font_for(locale_code)
-	var body := UiTheme.cjk_font()
+	var heading := UiTheme.font_heading(locale_code)
+	var display := UiTheme.font_display(locale_code)
+	var body := UiTheme.font_body(locale_code)
+	var button_font := UiTheme.font_button(locale_code)
+	var numeric := UiTheme.font_numeric()
 	_title_label.text = loc.text("STYLE_FRAME_TITLE")
 	_title_label.add_theme_font_override("font", heading)
 	_title_label.add_theme_font_size_override("font_size", 36 if locale_code.begins_with("zh") else 31)
@@ -72,21 +75,21 @@ func retranslate(locale_code: String) -> void:
 		var key: String = PALETTE_SWATCHES[index][1]
 		label.text = loc.text(key)
 		label.add_theme_font_override("font", body)
-		label.add_theme_font_size_override("font_size", 11)
+		label.add_theme_font_size_override("font_size", 12)
 		label.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 		label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 
 	_style_paper_heading(_type_heading, loc.text("STYLE_TYPOGRAPHY"), heading, locale_code)
-	_english_title_sample.text = loc.text_in("en", "GAME_TITLE")
-	_english_title_sample.add_theme_font_override("font", UiTheme.heading_font())
-	_english_title_sample.add_theme_font_size_override("font_size", 29)
+	_english_title_sample.text = UiTheme.BRAND_WORDMARK
+	_english_title_sample.add_theme_font_override("font", UiTheme.font_display("en"))
+	_english_title_sample.add_theme_font_size_override("font_size", 31)
 	_english_title_sample.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 	_chinese_sample.text = loc.text_in("zh_CN", "STYLE_SAMPLE_CN")
-	_chinese_sample.add_theme_font_override("font", UiTheme.cjk_font())
-	_chinese_sample.add_theme_font_size_override("font_size", 20)
+	_chinese_sample.add_theme_font_override("font", UiTheme.font_display("zh_CN"))
+	_chinese_sample.add_theme_font_size_override("font_size", 22)
 	_chinese_sample.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_latin_sample.text = loc.text_in("en", "STYLE_SAMPLE_EN")
-	_latin_sample.add_theme_font_override("font", UiTheme.heading_font())
+	_latin_sample.add_theme_font_override("font", UiTheme.font_body("en"))
 	_latin_sample.add_theme_font_size_override("font_size", 14)
 	_latin_sample.add_theme_color_override("font_color", ThemeTokens.STEEL)
 
@@ -95,8 +98,8 @@ func retranslate(locale_code: String) -> void:
 	for index in range(_state_buttons.size()):
 		var button := _state_buttons[index]
 		button.text = loc.text(button_keys[index])
-		button.add_theme_font_override("font", heading)
-		button.add_theme_font_size_override("font_size", 17 if locale_code.begins_with("zh") else 13)
+		button.add_theme_font_override("font", button_font)
+		button.add_theme_font_size_override("font_size", 17 if locale_code.begins_with("zh") else 14)
 
 	_style_paper_heading(_board_heading, loc.text("STYLE_BOARD_STATES"), heading, locale_code)
 	_board_caption.text = loc.text("STYLE_BOARD_CAPTION")
@@ -109,11 +112,11 @@ func retranslate(locale_code: String) -> void:
 	_settlement_heading.add_theme_font_size_override("font_size", 13)
 	_settlement_heading.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_settlement_title.text = loc.text("WIN_TITLE")
-	_settlement_title.add_theme_font_override("font", heading)
-	_settlement_title.add_theme_font_size_override("font_size", 22 if locale_code.begins_with("zh") else 19)
+	_settlement_title.add_theme_font_override("font", display)
+	_settlement_title.add_theme_font_size_override("font_size", 24 if locale_code.begins_with("zh") else 21)
 	_settlement_title.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
 	_settlement_stats.text = "%s  7    %s  3" % [loc.text("WIN_MOVES"), loc.text("WIN_PUSHES")]
-	_settlement_stats.add_theme_font_override("font", body)
+	_settlement_stats.add_theme_font_override("font", numeric)
 	_settlement_stats.add_theme_font_size_override("font_size", 13)
 	_settlement_stats.add_theme_color_override("font_color", Color(ThemeTokens.PAPER_INK, 0.82))
 
@@ -203,8 +206,8 @@ func _build() -> void:
 	var button_states := ["normal", "hover", "pressed", "disabled"]
 	for index in range(button_states.size()):
 		var button := Button.new()
-		button.position = Vector2(36.0 + index * 134.0, 80.0)
-		button.size = Vector2(132.0, 76.0)
+		button.position = Vector2(10.0 + index * 142.0, 80.0)
+		button.size = Vector2(140.0, 76.0)
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.disabled = button_states[index] == "disabled"

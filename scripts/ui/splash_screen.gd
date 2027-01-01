@@ -10,6 +10,7 @@ var _done: bool = false
 var _sheet: NotebookSheet
 var _kicker: Label
 var _title: Label
+var _brand_label: Label
 var _subtitle: Label
 var _chapter: Label
 var _loading: Label
@@ -94,13 +95,14 @@ func _build() -> void:
 	_sheet.add_child(gear)
 
 	_kicker = _label(Vector2(94.0, 78.0), Vector2(580.0, 28.0), HORIZONTAL_ALIGNMENT_CENTER)
-	_title = _label(Vector2(104.0, 184.0), Vector2(560.0, 108.0), HORIZONTAL_ALIGNMENT_CENTER)
-	_subtitle = _label(Vector2(116.0, 294.0), Vector2(536.0, 40.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_title = _label(Vector2(104.0, 170.0), Vector2(560.0, 108.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_brand_label = _label(Vector2(126.0, 279.0), Vector2(516.0, 28.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_subtitle = _label(Vector2(116.0, 306.0), Vector2(536.0, 38.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_chapter = _label(Vector2(112.0, 366.0), Vector2(544.0, 38.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_loading = _label(Vector2(138.0, 508.0), Vector2(492.0, 30.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_skip = _label(Vector2(138.0, 554.0), Vector2(492.0, 24.0), HORIZONTAL_ALIGNMENT_CENTER)
 
-	for line_y in [132.0, 344.0, 432.0]:
+	for line_y in [132.0, 352.0, 438.0]:
 		var line := ColorRect.new()
 		line.color = Color(ThemeTokens.GOLD_OLD, 0.45)
 		line.position = Vector2(172.0, line_y)
@@ -112,23 +114,29 @@ func _build() -> void:
 func retranslate(locale_code: String) -> void:
 	if _title == null:
 		return
-	var heading := UiTheme.heading_font_for(locale_code)
-	var body := UiTheme.cjk_font()
+	var heading := UiTheme.font_heading(locale_code)
+	var display := UiTheme.font_display(locale_code)
+	var body := UiTheme.font_body(locale_code)
 	_kicker.text = Loc.text("SPLASH_KICKER")
-	_kicker.add_theme_font_override("font", body)
+	_kicker.add_theme_font_override("font", heading)
 	_kicker.add_theme_font_size_override("font_size", 15)
 	_kicker.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_title.text = Loc.text("GAME_TITLE")
-	_title.add_theme_font_override("font", heading)
-	_title.add_theme_font_size_override("font_size", 68 if locale_code.begins_with("zh") else 50)
+	_title.add_theme_font_override("font", display)
+	_title.add_theme_font_size_override("font_size", 68 if locale_code.begins_with("zh") else 48)
 	_title.add_theme_color_override("font_color", ThemeTokens.PAPER_INK)
+	_brand_label.text = UiTheme.BRAND_WORDMARK
+	_brand_label.visible = locale_code.begins_with("zh")
+	_brand_label.add_theme_font_override("font", UiTheme.font_brand())
+	_brand_label.add_theme_font_size_override("font_size", 22)
+	_brand_label.add_theme_color_override("font_color", Color(ThemeTokens.BRASS_DARK, 0.92))
 	_subtitle.text = Loc.text("GAME_SUBTITLE")
-	_subtitle.add_theme_font_override("font", body)
-	_subtitle.add_theme_font_size_override("font_size", 21 if locale_code.begins_with("zh") else 18)
+	_subtitle.add_theme_font_override("font", heading)
+	_subtitle.add_theme_font_size_override("font_size", 20 if locale_code.begins_with("zh") else 18)
 	_subtitle.add_theme_color_override("font_color", ThemeTokens.BRASS_DARK)
 	_chapter.text = Loc.text("SPLASH_CHAPTER")
-	_chapter.add_theme_font_override("font", heading)
-	_chapter.add_theme_font_size_override("font_size", 21 if locale_code.begins_with("zh") else 18)
+	_chapter.add_theme_font_override("font", display)
+	_chapter.add_theme_font_size_override("font_size", 22 if locale_code.begins_with("zh") else 19)
 	_chapter.add_theme_color_override("font_color", Color(ThemeTokens.PAPER_INK, 0.86))
 	_loading.text = Loc.text("SPLASH_LOADING")
 	_loading.add_theme_font_override("font", body)

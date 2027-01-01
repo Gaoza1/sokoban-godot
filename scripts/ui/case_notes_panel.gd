@@ -37,8 +37,8 @@ func retranslate(locale_code: String) -> void:
 	if _section_label == null:
 		return
 	var loc := get_node("/root/Loc")
-	var heading_font := UiTheme.heading_font_for(locale_code)
-	var body_font := UiTheme.cjk_font()
+	var heading_font := UiTheme.font_heading(locale_code)
+	var body_font := UiTheme.font_body(locale_code)
 
 	_section_label.text = loc.text("CASE_NOTES_TITLE")
 	_section_label.add_theme_font_override("font", heading_font)
@@ -70,17 +70,17 @@ func retranslate(locale_code: String) -> void:
 	_undo_button.text = loc.text("BUTTON_UNDO")
 	_restart_button.text = loc.text("BUTTON_RESTART")
 	for button in [_undo_button, _restart_button]:
-		button.add_theme_font_override("font", heading_font)
 		button.add_theme_font_size_override("font_size", 19 if locale_code.begins_with("zh") else 17)
 	_language_button.text = loc.text("LANG_TOGGLE")
-	_language_button.add_theme_font_override("font", body_font)
+	_language_button.add_theme_font_override("font", UiTheme.font_button("zh_CN"))
 	_language_button.add_theme_font_size_override("font_size", 18)
 	_undo_button.size = _undo_button.get_combined_minimum_size()
 	_restart_button.size = _restart_button.get_combined_minimum_size()
 	_language_button.size = _language_button.get_combined_minimum_size()
-	_undo_button.position = Vector2(50.0, 402.0)
-	_restart_button.position = Vector2(_undo_button.position.x + _undo_button.size.x + ThemeTokens.SPACE_3, 402.0)
-	_language_button.position = Vector2(_restart_button.position.x + _restart_button.size.x + ThemeTokens.SPACE_3, 402.0)
+	# Auto-width labels plus the enlarged 40px rivet clearance remain inside the 508px folio dock.
+	_undo_button.position = Vector2(16.0, 402.0)
+	_restart_button.position = Vector2(_undo_button.position.x + _undo_button.size.x + ThemeTokens.SPACE_1, 402.0)
+	_language_button.position = Vector2(_restart_button.position.x + _restart_button.size.x + ThemeTokens.SPACE_1, 402.0)
 
 
 func refresh_level_title(level: LevelDefinition, locale_code: String) -> void:

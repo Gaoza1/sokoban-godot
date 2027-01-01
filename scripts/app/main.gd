@@ -10,6 +10,8 @@ var _gaslamp: ColorRect
 var _rain: ColorRect
 var _fade: ColorRect
 var _style_frame: Control
+var _settings_dialog: SettingsDialog
+var _settings_return_focus: Control
 var _capture_driver: RefCounted
 var _current_screen: Control
 var _current_route: StringName = &""
@@ -32,6 +34,7 @@ func _ready() -> void:
 	if not _argument_value(user_args, "--style-frame=").is_empty():
 		_show_style_frame()
 	else:
+		_build_settings_dialog()
 		_install_screen(&"splash", {})
 	print("MAIN_READY locale=%s viewport=%dx%d route=%s args=%s" % [locale_code, int(size.x), int(size.y), String(_current_route), str(user_args)])
 	if _has_cli_work(user_args):
@@ -89,6 +92,14 @@ func current_gameplay() -> GameplayController:
 	return _gameplay
 
 
+func settings_dialog() -> SettingsDialog:
+	return _settings_dialog
+
+
+func is_settings_open() -> bool:
+	return _settings_dialog != null and _settings_dialog.visible
+
+
 func _install_screen(route: StringName, payload: Dictionary) -> void:
 	if _current_screen != null and is_instance_valid(_current_screen):
 		_current_screen.visible = false
@@ -107,6 +118,7 @@ func _install_screen(route: StringName, payload: Dictionary) -> void:
 			var menu := MainMenuScreen.new()
 			menu.continue_requested.connect(_on_menu_continue)
 			menu.select_requested.connect(func() -> void: navigate(&"level_select", {}))
+			menu.settings_requested.connect(_open_settings)
 			menu.quit_requested.connect(_quit_application)
 			screen = menu
 		&"level_select":
@@ -121,6 +133,7 @@ func _install_screen(route: StringName, payload: Dictionary) -> void:
 			var game: GameplayController = GAMEPLAY_SCENE.instantiate()
 			game.configure(requested, _app)
 			game.navigate_requested.connect(_on_game_navigate)
+			game.settings_requested.connect(_open_settings)
 			_gameplay = game
 			screen = game
 		_:
@@ -149,6 +162,45 @@ func _on_menu_continue() -> void:
 
 func _on_game_navigate(route: StringName, payload: Dictionary) -> void:
 	navigate(route, payload)
+
+
+func _build_settings_dialog() -> void:
+	_settings_dialog = preload("res://scenes/ui/settings_dialog.tscn").instantiate()
+	_settings_dialog.name = "SettingsDialog"
+	_settings_dialog.z_index = 90
+	add_child(_settings_dialog)
+	_settings_dialog.closed.connect(_on_settings_closed)
+
+
+func _open_settings() -> void:
+	if _settings_dialog == null or _settings_dialog.visible or _transitioning:
+		return
+	var focus_owner := get_viewport().gui_get_focus_owner()
+	if focus_owner is Control:
+		_settings_return_focus = focus_owner as Control
+	else:
+		_settings_return_focus = null
+	if _current_screen != null:
+		_current_screen.process_mode = Node.PROCESS_MODE_DISABLED
+	_settings_dialog.open(String(Bootstrap.locale.current_locale))
+
+
+func _on_settings_closed() -> void:
+	if _settings_dialog != null:
+		_settings_dialog.close()
+	if _current_screen != null and is_instance_valid(_current_screen):
+		_current_screen.process_mode = Node.PROCESS_MODE_INHERIT
+	call_deferred("_restore_settings_focus")
+
+
+func _restore_settings_focus() -> void:
+	if _settings_return_focus != null and is_instance_valid(_settings_return_focus) and _settings_return_focus.is_visible_in_tree():
+		_settings_return_focus.grab_focus()
+	elif _current_screen is MainMenuScreen:
+		(_current_screen as MainMenuScreen)._focus_primary()
+	elif _current_screen is GameplayController and (_current_screen as GameplayController).pause_overlay.visible:
+		(_current_screen as GameplayController).pause_overlay._resume_button.grab_focus()
+	_settings_return_focus = null
 
 
 func _quit_application() -> void:
@@ -208,7 +260,7 @@ func _show_style_frame() -> void:
 
 func _has_cli_work(arguments: PackedStringArray) -> bool:
 	for argument in arguments:
-		if argument == "--smoke" or argument == "--smoke-locale-toggle" or argument.begins_with("--capture=") or argument.begins_with("--style-frame="):
+		if argument in ["--smoke", "--smoke-locale-toggle", "--smoke-m3", "--verify-fullscreen"] or argument.begins_with("--capture=") or argument.begins_with("--capture-m3=") or argument.begins_with("--style-frame="):
 			return true
 	return false
 

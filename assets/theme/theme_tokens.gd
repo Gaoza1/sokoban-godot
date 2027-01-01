@@ -37,7 +37,7 @@ const SPACE_5 := 32
 const PANEL_PADDING := 24
 const PANEL_PADDING_WIDE := 32
 const COMPACT_PADDING := 12
-const BUTTON_PAD_X := 32
+const BUTTON_PAD_X := 40
 const BUTTON_PAD_Y := 14
 const MIN_BODY_FONT_SIZE := 14
 const MIN_SECONDARY_FONT_SIZE := 12
@@ -47,7 +47,10 @@ const UNDO_DURATION := 0.08
 const SILVER_CADENCE := 2.2
 const RAIN_ALPHA := 0.22
 
-const HEADING_FONT_PATH := "res://assets/fonts/Cinzel-Variable.ttf"
+const DISPLAY_FONT_EN_PATH := "res://assets/fonts/GrenzeGotisch-Variable.ttf"
+const DISPLAY_FONT_ZH_PATH := "res://assets/fonts/ZCOOLXiaoWei-Regular.ttf"
+const HEADING_FONT_EN_PATH := "res://assets/fonts/IMFellEnglishSC-Regular.ttf"
+const BODY_FONT_EN_PATH := "res://assets/fonts/IMFellEnglish-Regular.ttf"
 const CJK_FONT_PATH := "res://assets/fonts/NotoSerifSC-Variable.ttf"
 
 const UI_PARCHMENT_PANEL := "res://assets/art/ui/parchment_page.svg"

@@ -49,6 +49,23 @@ func toggle_locale() -> void:
 	set_locale("en" if current_locale.begins_with("zh") else "zh_CN")
 
 
+func set_preference(preference: String, persist: bool = true) -> void:
+	if preference != AUTO_SYSTEM and preference not in SUPPORTED_LOCALES:
+		push_warning("Unsupported language preference: %s" % preference)
+		return
+	var effective := _system_locale() if preference == AUTO_SYSTEM else preference
+	_apply_locale(effective)
+	if persist and _runtime_override.is_empty() and _app_context != null and _app_context.get("saves") != null:
+		if not _app_context.get("saves").set_language(preference):
+			push_warning("Could not persist language: %s" % _app_context.get("saves").last_error)
+
+
+func preference() -> String:
+	if _app_context != null and _app_context.get("saves") != null:
+		return String(_app_context.get("saves").get_setting("language"))
+	return AUTO_SYSTEM
+
+
 func text_in(locale_code: String, key: String) -> String:
 	var translations := _load_translations()
 	for translation in translations:
