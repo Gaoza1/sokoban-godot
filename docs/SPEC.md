@@ -1,6 +1,6 @@
 # SPEC：推箱子产品验收规格
 
-版本：0.3（M2，仅追加有证据的流程与存档状态）<br>
+版本：0.4（M3，字体、设置、音频、手柄与三档矩阵证据）<br>
 依据：仓库根目录 `AGENTS.md`、原始作业要求、2026-12-31 的 M1 最终授权与 `docs/ART_DIRECTION.md`。<br>
 状态：产品决策全部转正。视觉、字体与音频的最终结论见 `DESIGN.md` 第 12 节；任何旧“深海蓝／青绿／琥珀／珊瑚扁平矢量”或运行时依赖系统字体的验收口径作废。
 
@@ -189,3 +189,25 @@ M2 采用三关阶段夹具。下表的“已取证”只表示 M2 范围内有�
 | SAVE-06 | 已取证 | 每次保存经 `.tmp → .bak → 正式`；半写 `.tmp` 被忽略，正式完整内容仍可读；下一次保存覆盖残留临时文件。 |
 | SAVE-07 | 部分取证 | language 通过真实游戏内按钮写入 `save.json` 并由新服务恢复；M1 `preferences.cfg` 一次迁移与归档通过；音量／全屏值可由服务保存，实际设置控件与 AudioServer／DisplayServer 应用留给 M3。 |
 | PROD-02/07 留白补充 | 已取证（M2 组件层） | Theme tokens 与按钮／面板 content margins 自动测试通过；中英文最长标题、HUD 三态、暂停、结算、选关真实窗口逐张目检，英文卡片增高到 174 px。完整多分辨率／手柄仍待 M3。 |
+
+## 12. M3 证据快照
+
+M3 在实际实现后新增下表；M2 快照中“设置禁用／部分取证”是当时里程碑事实，M3 行表示后续关闭或仍保留的边界。
+
+| 规格／新增项 | M3 状态 | 实际证据与边界 |
+| --- | --- | --- |
+| TYPE-01 英文 display／Logo | 已取证 | UnifrakturMaguntia Book 与 Grenze Gotisch 样张实际比较，48 px 前者偏轻，最终选 Grenze Gotisch Bold wght 700；只用于游戏名／章节／大号短结案标题／品牌字标，单测验证 base font、字重、tracking。 |
+| TYPE-02 英文 heading／button | 已取证 | IM Fell English SC Regular 应用于按钮、HUD 小标签、卡片／设置标题、结算表头；角色单测验证路径与 +1 px tracking，英文矩阵真实截图无裁切。 |
+| TYPE-03 英文 body／note | 已取证 | IM Fell English Regular + Noto 回退用于提示、札记、正文；960×540 与三档截图可读，未启用 Playfair／Noto 正文替代。 |
+| TYPE-04 中文 display 与正文分工 | 已取证 | 主／章节标题 ZCOOL XiaoWei +3 px、Noto 900 回退；正文／按钮／标签 Noto Serif SC 500/600；HUD 与计数数字 Noto 600 +1 px，非 blackletter；中英标点、间隔号、数字和长标题实际截图通过。 |
+| TYPE-05 字体清理 | 已取证 | 旧英文衬线字体、`.import`、许可移出仓库；活动脚本／主题无旧字体名或旧 UiTheme 别名，单测同时断言旧文件不存在。中文启动／主菜单装饰行 `The Gaslamp Ledger` 为 Grenze 700 非本地化常量。 |
+| TYPE-06 新字体留白 | 已取证 | 全局按钮左右 content margin 增至 40，卡片按换行高度动态增高，英文札记三自动宽度按钮重排后位于 508 px 暗坞内；修复后重拍全部矩阵并逐张打开。 |
+| FLOW-02／07 设置入口 | 已取证 | 主菜单与暂停设置启用；编辑器保持禁用标 M5；真实信号／手柄 A 打开，遮罩时当前屏禁用，关闭后焦点回原按钮。 |
+| FLOW-12 | 部分取证 | 全局唯一 `AudioDirector`，1 个 BGM player＋8 个固定 SFX voices；多次路由、设置、暂停后仍同实例且 BGM playing。主菜单专用曲切换未在本轮新增，留待后续音乐编排。 |
+| SAVE-04 | 已完全取证 | SettingsDialog 重置按钮打开确认层，默认焦点在“保留进度”；取消不改状态，确认只清内置进度；单测同时覆盖 custom_best_steps／custom_order／settings 保留，实机中英确认模态截图已入库 artifacts 并目检。 |
+| SAVE-07／PROD-04 音量 | 已取证 | 启动读取并应用 0.8／0.55／0.75；设置三滑块即时写 settings、即时更新 Master／Music／SFX，0.0 实测静音 -80 dB、非零解除静音并 dB 反算一致；新 SaveService 重读一致。 |
+| PROD-05 全屏 | 已取证 | 设置按钮与 `AppContext.set_fullscreen_setting()` 即时生效，字段持久化；真实 RTX 窗口输出 `M3_FULLSCREEN_OK windowed=true fullscreen=true restored=true size=(1280,720)`，恢复原尺寸。headless 冒烟验证 ON/OFF 字段、请求状态与重启值。 |
+| PROD-06 语言 | 已取证 | 设置 AUTO／中文／English 按钮；无 locale 覆盖的 M3 冒烟用真实手柄 A 选 English，当前对话框、背后菜单和后续游戏即时切换，`save.json.language="en"`，焦点保持在语言按钮；M2 的 HUD 语言按钮持久化回归仍通过。 |
+| PROD-09 手柄 | 已取证（事件级，无实体硬件） | InputMap 存 D-pad／左摇杆 Motion／A/B/X/Y/Start；单测逐动作验证并将真实事件 descriptor 交给 `InputMap.event_is_action`。主场景冒烟验证菜单焦点、设置 A、滑块左右、Y 撤销、X 重开、Start 暂停、暂停／设置时棋盘阻断、B 关闭设置回暂停再恢复；未做实体手柄手感人工验收。 |
+| PROD-07 多分辨率 | 已取证 | `--capture-m3` 在真实窗口设 960×540、1280×720、1920×1080，每档中英七页＝42 张，加中英确认层 2 张；全部实际尺寸匹配、`save_error=0`，44 张逐张打开。没有裁切、溢出、贴边或装饰压字。 |
+| M3 自动化回归 | 已取证 | 自建运行器 44 tests／1,447 assertions 全通过；M3 headless 主场景冒烟退出 0；M2 完整通关冒烟与语言回归仍通过，通关入档、解锁、最佳、损坏恢复、暂停阻断、转场防重未放宽。 |

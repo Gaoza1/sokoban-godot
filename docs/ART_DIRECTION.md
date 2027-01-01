@@ -62,12 +62,23 @@
 
 ## 3. 字体系统
 
-| 角色 | 字体 | 许可 | 用途 |
-| --- | --- | --- | --- |
-| 英文标题与铭牌 | Cinzel（可变字重） | SIL OFL 1.1 | 游戏标题、英文案卷号、按钮英文、结算英文印章 |
-| 中文全部文字与英文正文 | Noto Serif SC（可变字重） | SIL OFL 1.1 | 中文标题、中文案卷、正文、提示、数字邻近文字 |
+M3 最终字体方向：**英文走哥特／维多利亚旧印刷，中文走旧书刻本；黑体字（blackletter）只做短标题与装饰，绝不用于全站、按钮、HUD、正文或长句**。全部字体 SIL OFL 1.1 随仓库打包，许可原文在 `assets/fonts/licenses/`；禁止 Windows 系统字体。M1/M2 的旧英文衬线方案已删除，文件、代码与 `.import` 均不得残留。
 
-字体文件随仓库置于 `assets/fonts/`，完整许可原文置于 `assets/fonts/licenses/`。不得加载或打包 Windows 系统字体。英文标题优先 Cinzel，中文统一 Noto Serif SC；数字可随所在语言选择衬线字体，确保基线稳定、不裁切。字号层级初始值：展示标题 42 至 58 px，页面标题 32 至 40 px，区块标题 22 至 28 px，正文 18 至 22 px，注记与 HUD 小字不小于 14 px。M1 截图必须包含中文、英文与数字的混排验证。
+| Theme 角色 token | 最终字体与配置 | 用途 |
+| --- | --- | --- |
+| `display`／Logo 英文 | **Grenze Gotisch variable，wght 700 Bold，tracking +1 px** | 仅游戏名、英文章节标题、`THE CASE IS SEALED` 等大号短标题与装饰字标 |
+| `display`／Logo 中文 | **ZCOOL XiaoWei Regular，tracking +3 px，Noto Serif SC 900 回退** | 中文游戏名、章节大标题、暂停／设置／结算等大号中文页标题 |
+| `heading` 英文 | **IM Fell English SC Regular，tracking +1 px** | 英文界面标题、卡片标题、按钮、标签、HUD 说明字；保留古印刷小型大写 |
+| `button` 英文 | IM Fell English SC Regular | 所有英文按钮；最小宽度由文字实测加 padding 决定 |
+| `body`／`note` 英文 | **IM Fell English Regular**，Noto Serif SC 500 仅作缺字回退 | 正文、提示、札记、脚注；14 px 左右在真实窗口仍可读，因此未启用 Playfair／Noto 正文替代 |
+| `button`／`heading` 中文 | **Noto Serif SC，wght 600 SemiBold** | 中文按钮、卡片标题、HUD 说明、标签 |
+| `body`／`note` 中文 | **Noto Serif SC，wght 500 Medium** | 中文正文、提示、札记与次要信息 |
+| `numeric` | **Noto Serif SC，wght 600，tracking +1 px** | HUD 步数／推动／归位／最佳、进度计数、结算数字；禁止 blackletter 数字 |
+| `brand` 装饰字标 | Grenze Gotisch Bold | 中文主标题下方非本地化小号 `The Gaslamp Ledger`；英文界面主标题本身已是 blackletter |
+
+选择记录：先实测 UnifrakturMaguntia Book 的字号／字重样张，48 px 时笔画偏轻、花体细节降低标题辨识度，因此按授权回退为 Grenze Gotisch Bold；Unifraktur 未进入仓库。中文 ZCOOL XiaoWei 与 Noto 回退在全部大标题均无缺字。未启用可选的 LXGW WenKai，保持手记与正文同一 Noto 刻本体系。中间英文字体不使用黑体字，只让 IM Fell 承担界面层级。
+
+应用纪律：所有屏幕只调用 `UiTheme.font_display／font_heading／font_button／font_body／font_note／font_numeric／font_brand`，不加载字体路径、不写字体名。字体变化不缩小 M2 的 spacing token，按钮文字随 padding 自动增宽；长英文卡标题实测换行并由卡片增高，状态行不得与标题第二行重叠。真实 960×540、1280×720、1920×1080 中英文截图检查缺字、裁切、基线、标点、间隔号、数字对比与装饰避让。
 
 ## 4. 材质语言与叙事母题
 
@@ -134,7 +145,7 @@
 | --- | --- |
 | 引擎 | Godot 4.6，`gl_compatibility`，Windows x64 首版 |
 | 色板 | `assets/theme/theme_tokens.gd` 集中常量；脚本、Theme、SVG、Shader 通过引用保持同值 |
-| 字体 | `assets/fonts/Cinzel-Variable.ttf` 与 `NotoSerifSC-Variable.ttf`；许可在 `assets/fonts/licenses/` |
+| 字体 | `GrenzeGotisch-Variable.ttf`、`IMFellEnglishSC-Regular.ttf`、`IMFellEnglish-Regular.ttf`、`ZCOOLXiaoWei-Regular.ttf`、`NotoSerifSC-Variable.ttf`；五份许可在 `assets/fonts/licenses/` |
 | 自绘 SVG | `assets/art/board/`：地板、墙、目标、箱子、已归位箱子、玩家；`assets/art/ui/`：羊皮纸面板、黄铜按钮四态、怀表、齿轮、放大镜、蜡封、银镜；`assets/art/background/`：纹章与边饰 |
 | 9-slice | UI 面板与按钮使用 `StyleBoxTexture` 或 `NinePatchRect`，SVG 留有可拉伸中心与固定角；全局 `Theme` 注册按钮四态与默认字体 |
 | Shader | `assets/shaders/parchment_grain.gdshader`：纸纤维颗粒、暗边；`liquid_silver.gdshader`：流动高光；`gaslamp_glow.gdshader`：径向暖光；`rain_veil.gdshader`：雨丝。全部为 CanvasItem shader 并可在 Compatibility 运行 |

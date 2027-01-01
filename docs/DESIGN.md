@@ -1,6 +1,6 @@
 # DESIGN：推箱子技术方案与产品基线
 
-版本：0.3（M2，完整流程、存档与留白收敛已落地）<br>
+版本：0.4（M3，哥特旧印刷字体、设置、音频总线与手柄已落地）<br>
 项目代号：`Sokoban`／《煤气灯案卷》<br>
 原则：Godot 4.6、一周交付、维多利亚侦探案卷风格、规则正确性优先、所有结论以实际运行证据为准。<br>
 视觉唯一依据：[docs/ART_DIRECTION.md](ART_DIRECTION.md)。本文件涉及色彩、字体、材质、母题、阴影与动画观感的描述均服从该文件。
@@ -41,7 +41,7 @@ Git 采用 `main` 或初始化时的 `master` 保持一致即可，不强制改�
 | M0 | `chore: init repo with spec, design and task plan` |
 | M1 | `feat: implement deterministic sokoban rules and playable board` |
 | M2 | `feat: add full game flow and persistent progress` |
-| M3 | `feat: add unified theme, procedural audio and settings` |
+| M3 | `feat: adopt gothic-victorian typography`、`feat: add settings, audio buses and input coverage`、`docs: record M3 evidence` |
 | M4 | `feat: add solver-verified 30-level campaign` |
 | M5 | `feat: add validated custom level editor` |
 | M6 | `docs: finalize product polish, evidence and release documentation` |
@@ -326,7 +326,7 @@ M2 的 `data/levels/campaign.json` 明确标记 `"fixture": true, "fixture_miles
 
 主题正式切换为“煤气灯案卷”：维多利亚时代英伦都市、童话幻想、蒸汽／液态银工业与侦探悬疑。暗紫夜底与旧金、羊皮纸、黄铜、钢灰、液态银、煤气灯暖光、火漆红、雨雾蓝灰按固定比例构成；不做任何人物立绘、NPC、头像、拟人角色或角色剧情。详细色值、字体、母题、棋盘四态、UI、Shader、声音与审图门槛全部以 `docs/ART_DIRECTION.md` 为唯一依据，本节不再保留独立旧色板。
 
-工程摘要：`assets/theme/theme_tokens.gd` 集中色板与尺寸；Cinzel 与 Noto Serif SC（均 SIL OFL 1.1）随仓库打包，许可原文存 `assets/fonts/licenses/`；自绘 SVG 分置 `assets/art/{board,ui,background}/`；羊皮纸颗粒、液态银流动、煤气灯径向光与雨丝由 `assets/shaders/` 的 CanvasItem shader 实现；全局 `Theme` 与 `StyleBoxTexture`／`NinePatchRect` 提供纸页与黄铜按钮四态。M1 只绘制暗紫案卷桌面、羊皮纸、微弱煤气灯暖光与案卷棋盘的垂直切片，完整雨后街景、钟楼、铁桥、屋顶塔楼、翻页与盖印转场留到 M4。
+工程摘要：`assets/theme/theme_tokens.gd` 集中色板、尺寸、间距与字体路径；M3 最终随仓库打包 OFL 字体为 Grenze Gotisch Variable、IM Fell English SC、IM Fell English、ZCOOL XiaoWei、Noto Serif SC Variable，许可原文存 `assets/fonts/licenses/`；自绘 SVG 分置 `assets/art/{board,ui,background}/`；羊皮纸颗粒、液态银流动、煤气灯径向光与雨丝由 `assets/shaders/` 的 CanvasItem shader 实现；全局 `Theme` 与 `StyleBoxTexture`／`NinePatchRect` 提供纸页与黄铜按钮四态。完整雨后街景、钟楼、铁桥、屋顶塔楼、翻页与盖印转场仍留到 M4。
 
 动效节奏：规则立即更新；普通移动约 0.09 秒、推动约 0.11 秒、撤销约 0.08 秒，新输入从当前视觉位置平滑重定向 Tween，绝不因动画丢弃逻辑输入；撤销与重开立即取消旧 Tween 并同步权威状态。液态银周期数秒、低幅度流动；煤气灯轻微呼吸；结算延迟等当前推动动画结束后出现。M4 扩展火漆盖印、翻页、齿轮与粒子收束。
 
@@ -334,39 +334,55 @@ M2 的 `data/levels/campaign.json` 明确标记 `"fixture": true, "fixture_miles
 
 | InputMap 动作 | 键盘 | 手柄（Xbox 语义） | 备注 |
 | --- | --- | --- | --- |
-| `move_up/down/left/right` | 方向键、W/S/A/D | 十字键、左摇杆方向 | 每帧每方向最多采纳一次，禁止同时触发多步 |
-| `undo_move` | Z | Y（西侧按钮） | 编辑时只有非文本焦点生效 |
-| `restart_level` | R | X（北侧按钮） | 游戏中立即重开；模态遮罩打开时忽略 |
-| `pause_game` | Esc | Start | 暂停内再次触发为继续 |
-| `ui_accept` / `ui_cancel` / `ui_*` | 内置默认加必要补充 | A 确认／B 返回 | 鼠标 hover、点击与滚轮用于菜单 |
+| `move_up/down/left/right` | 方向键、W/S/A/D | D-pad 四向、左摇杆 Y-/Y+/X-/X+ | InputMap 同时保存 Joypad Button 与 Motion；每帧最多一步，模态层打开时阻断 |
+| `undo_move` | Z | Y（西侧面键） | 游戏中撤销；暂停／结算／设置中阻断 |
+| `restart_level` | R | X（北侧面键） | 游戏中重开；模态遮罩打开时忽略 |
+| `pause_game` | Esc | Start／Menu | 打开暂停；暂停中再按恢复；设置中可返回 |
+| `ui_up/down/left/right` | 方向键默认 | D-pad 四向、左摇杆四向 | 菜单焦点导航；HSlider 获焦时左右键／摇杆逐 0.01 调整音量 |
+| `ui_accept` | Enter／Space 默认 | A（南侧面键） | 激活当前焦点按钮、确认表单 |
+| `ui_cancel` | Esc 默认 | B（东侧面键） | 关闭设置／取消重置确认；暂停中 B 恢复游戏 |
 | 编辑器工具 | 1 至 6 | 可选 LB/RB 轮换 | 鼠标左键绘制、右键删除；`F5` 试玩 |
 | 保存／加载 | Ctrl+S／Ctrl+O | 不强制 | 文本输入聚焦时不触发玩法快捷键 |
 
-物理键码优先，避免输入法或布局改变 WASD 位置。自定义手柄映射留到设置之外的后续增强，不占一周主线。
+物理键码优先，避免输入法或布局改变 WASD 位置。游戏脚本只读取 InputMap 动作名，不出现原始键码或 `JOY_*` 常量。M3 已在 headless 主场景用真实 `InputEventJoypadButton`／`InputEventJoypadMotion` 验证菜单 D-pad 焦点、Settings 的 A 确认、Master 滑块左右调整、Y 撤销、X 重开、Start 暂停、方向阻挡、B 逐层关闭设置／恢复暂停以及焦点回到打开按钮；未连接实体手柄，硬件手感属人工风险项。
 
 ### 9.3 音频
 
 采用“仓库脚本生成 WAV”的可复现路线：`tools/generate_audio.py` 只用 Python 标准库合成 `assets/audio/generated/` 下的短音效与可循环雨夜八音盒／华尔兹／低音弦乐 BGM，生成脚本与参数入库，WAV 也作为程序生成源资源入库并登记 CREDITS，不引入第三方音频样本。移动为黄铜轻响、推箱为齿轮／木箱摩擦、到位为银液上行泛音、过关为音乐盒小和弦与蜡封落印、UI 为纸页／铭牌轻击、错误为闷响的黄铜止声；BGM 叠加细雨环境循环。采样率、声道与循环点由脚本常量控制，避免与提示音争频段。
 
-总线固定为 `Master`、`Music`、`SFX`，BGM 走 `Music`，其余走 `SFX`。设置滑块线性 0 至 1 转 dB，静音时禁用或置 `-80 dB`。场景切换只发播放请求，不各自创建常驻播放器，避免重开后叠音。
+总线固定为 `Master`、`Music`、`SFX`，BGM 走 `Music`，8 个循环复用的 SFX voice 全走 `SFX`。`AppContext` 启动读取 `save.json.settings` 并立刻 `AudioDirector.apply_settings()`；线性 `v>0` 用 `linear_to_db(v)` 写总线，`v<=0.0001` 设 `AudioServer.set_bus_mute(true)` 并置 `-80 dB`，恢复非零时解除静音。设置页三个 HSlider 的 `value_changed` 即时写 `save.json` 并更新对应总线，百分比使用数字 token。全局只有 `AppContext` 下同一个 `AudioDirector`，切页与模态开关不创建页面级播放器，BGM 不重启。
 
 ### 9.4 本地化与自适应
 
-`locale/translations.csv` 使用 Godot 翻译键（如 `MENU_START`、`EDITOR_ERR_NO_PLAYER`），中英两列键集合必须一致；自动测试检查源码引用的键与翻译表差集。默认 `auto` 时 `OS.get_locale_language()` 以 `zh` 开头选简体中文，否则英文。切换语言调用 `TranslationServer.set_locale()` 并刷新当前页面文本或立即重载当前静态页面，销毁旧实例，避免半页更新残留。
+`locale/translations.csv` 使用 Godot 翻译键，中英两列键集合必须一致；自动测试检查源码引用的键与翻译表差集。默认 `auto` 时 `OS.get_locale_language()` 以 `zh` 开头选简体中文，否则英文。M3 设置页的 AUTO／中文／English 按钮调用 `LocalizationService.set_preference()`：先应用有效 locale 并发出 `locale_changed`，再写 `save.json`；已打开的菜单、设置、暂停、游戏、结算直接 `retranslate()`，Main 重建新字体的全局 Theme，不重启、不丢焦点。`--locale=` 仅是内存覆盖，不写偏好。
 
 所有页面使用 `Control` 容器、锚点与最小尺寸；1280×720 是设计基准。960×540 下菜单列可滚动、编辑器侧栏可折叠或滚动，棋盘仍整体缩放；1920×1080 与超宽屏只扩展留白，不拉伸棋子。截图冒烟至少覆盖三档分辨率与中英文主要页面。
 
 ### 9.5 M2 留白收敛、调查笔记组件与路由
 
-M2 审图意见优先于旧样张中拥挤的局部排版；色板面积统计仅作参考，不再为了百分比返工棋盘。`ThemeTokens` 新增 `SPACE_1..SPACE_5 = 4/8/16/24/32`、`PANEL_PADDING=24`、`PANEL_PADDING_WIDE=32`、`COMPACT_PADDING=12`、`BUTTON_PAD_X=32`、`BUTTON_PAD_Y=14`、正文最小 14 px 与次要信息最小 12 px。全局 `UiTheme` 将黄铜按钮四态 `StyleBoxTexture.content_margin` 明确设为左右 32、上下 14，焦点只保留 2 px 细鎏金线，取消外发光阴影；羊皮纸 `Panel`／`PanelContainer` 的 content margin 保持 42/36 px。按钮最小宽度由字体测量、文案和 content margin 自动决定，不再给文字按钮设置小于内容需求的固定宽度；长标题用 Label 自动换行并由容器／卡片增高，允许使用 20 至 34 px 的明确标题层级，不把正文降到 14 px 以下。
+M2 审图意见优先于旧样张中拥挤的局部排版；色板面积统计仅作参考，不再为了百分比返工棋盘。`ThemeTokens` 新增 `SPACE_1..SPACE_5 = 4/8/16/24/32`、`PANEL_PADDING=24`、`PANEL_PADDING_WIDE=32`、`COMPACT_PADDING=12`、`BUTTON_PAD_X=40`、`BUTTON_PAD_Y=14`、正文最小 14 px 与次要信息最小 12 px。全局 `UiTheme` 将黄铜按钮四态 `StyleBoxTexture.content_margin` 设为左右 40、上下 14，让文字从铆钉右侧起步；焦点只保留 2 px 细鎏金线，取消外发光阴影；羊皮纸 `Panel`／`PanelContainer` 的 content margin 保持 42/36 px。按钮最小宽度由字体测量、文案和 content margin 自动决定，不设死文字宽度；长标题用 Label 自动换行并由卡片增高，允许使用 20 至 34 px 的明确标题层级，不把正文降到 14 px 以下。
 
 - `scripts/ui/notebook_sheet.gd` 是 M2 新屏幕的统一纸页：自绘 NinePatch 羊皮纸、纸纤维 shader、细书脊阴影、左侧或中央活页装订环；深紫仅保留为桌面背景。启动、主菜单、选关、暂停、结算全部以它为主结构。细金线只作分隔，不堆叠粗金框、铆钉面板或外发光。
-- 启动页 `SplashScreen`：左侧装订单页，煤灯金齿轮、放大镜、火漆与三行文字；约 1.0 秒自动结束，任意键或点击跳过。主菜单 `MainMenuScreen`：中央装订双页，左页品牌／进度，右页纵向动态宽度按钮；设置明确显示 M3、编辑器显示 M5 且 `disabled=true`，不是点击无反应的死按钮；“继续／开始／重温”按 `SaveService.next_playable_level()` 和完成数决定。
-- 选关 `LevelSelectScreen` + `LevelCard`：双页装订，右页索引卡。卡片最小高度中文 148 px、英文 174 px，以容纳两行最长英文标题；所有文本距卡片边缘至少 24 px，徽章独立占左栏。状态由蜡封对勾／放大镜／挂锁三个形状表示，不依赖颜色。锁卡可获焦点击，顶部提示变红并 2 秒后恢复，不导航；`Timer` 绑定页面，切页即释放。M2 明确只显示 3 个夹具。
+- 启动页 `SplashScreen`：左侧装订单页，煤灯金齿轮、放大镜、火漆与三行文字；约 1.0 秒自动结束，任意键或点击跳过。主菜单 `MainMenuScreen`：中央装订双页，左页品牌／进度，右页纵向动态宽度按钮；M3 起设置启用，编辑器继续 `disabled=true` 并标 M5；“继续／开始／重温”按 `SaveService.next_playable_level()` 和完成数决定。
+- 选关 `LevelSelectScreen` + `LevelCard`：双页装订，右页索引卡。M3 用 `Label.get_minimum_size().y` 实测 IM Fell English SC 的换行高度并自动增高卡片，保持标题第二行与状态行间距及底部 24 px；所有文本距卡片边缘至少 24 px，徽章独立占左栏。状态由蜡封对勾／放大镜／挂锁三个形状表示，不依赖颜色。锁卡可获焦点击，顶部提示变红并 2 秒后恢复，不导航；`Timer` 绑定页面，切页即释放。M2/M3 仍只显示 3 个夹具。
 - 游戏内 `GameHud` 重做为深紫桌面上的页码带：左侧关卡号与可换行标题，中部三张羊皮纸紧凑计数框（每张 146×80，内容四边至少 12 px），最佳步数独立 104×72 纸签；右侧三个 66×66 黄铜图标按钮暂停／撤销／重开，用自绘矢量符号与本地化 tooltip，不靠窄按钮硬塞文字。札记页增高到 376 px 以容纳最长英文关卡名；底部暗紫控制坞的撤销、重开、语言按钮均按内容自动测宽，语言按钮调用 `SaveService.set_language()`。
-- 暂停 `PauseOverlay`：左侧装订单页 650×640，四行按钮继续、重开、M3 设置（禁用）、返回调查笔记；所有按钮位于纸页内并保留底部 ≥24 px。`pause_game` 为第七个 InputMap 动作（Esc）；遮罩时控制器提前拦截方向、撤销、重开快捷键，重复 Esc 恢复且不改权威状态。
+- 暂停 `PauseOverlay`：左侧装订单页 650×640，四行按钮继续、重开、设置、返回调查笔记；所有按钮位于纸页内并保留底部 ≥24 px。`pause_game` 为第七个 InputMap 动作（Esc／Start）；遮罩时控制器提前拦截方向、撤销、重开快捷键与游戏手柄，重复 Esc／Start 或 B 恢复且不改权威状态。
 - 结算 `VictoryOverlay`：左侧装订案卷报告，放大镜、火漆、怀表步数、齿轮推动、放大镜最佳三列墨字，不再使用黑底金边统计卡；显示 `新纪录` 或 `未刷新纪录`。主按钮下一关／最终返回目录；次按钮重玩、返回目录、返回笔记。等待推动 Tween 和反馈结束后才写 `SaveService.record_completion()` 与显示，撤销／重开会递增 generation 取消过期结算；只有真实完成才落盘，覆盖层出现后输入锁定。
 - `AppContext` 先载入目录与存档，再创建唯一持久 `AudioDirector`；`LocalizationService` 跟随存档语言。`Main` 是单向路由：`splash → main_menu → level_select / gameplay`，游戏按钮可回三处。统一 `RouteTransitionFade` 0.11 秒淡出、0.13 秒淡入；`_transitioning=true` 时重复请求被拒绝并计数，旧屏立即禁用、隐藏、`queue_free`，转场结束才启用新屏。音频播放器只有一份，切页不叠 BGM。
+
+### 9.6 M3 哥特旧印刷字体、设置、音频、手柄与全屏
+
+**字体终局。** M3 用 `ThemeTokens` 的五个路径和 `UiTheme` 的七类角色函数替代 M1/M2 旧字体，全部界面只引用角色 token，不写字体名。英文 display 在实测 UnifrakturMaguntia Book 与 Grenze Gotisch 可变字重后选 **Grenze Gotisch Bold wght 700、tracking +1 px**：前者 48 px 花体笔画偏轻、单词辨识成本更高；后者只用于游戏名、章节、大号短结案标题与装饰字标。英文界面标题／按钮／小标签为 **IM Fell English SC Regular +1 px**，正文／提示／札记为 **IM Fell English Regular**；15 至 18 px 真实窗口可读，未切换 Playfair／Noto 正文替代。中文 Logo／大标题为 **ZCOOL XiaoWei Regular +3 px、Noto 900 缺字回退**，中文正文／按钮／标签为 **Noto Serif SC wght 500/600**；HUD 与计数数字统一 **Noto Serif SC wght 600 +1 px**，不使用 blackletter 数字或正文。中文启动与主菜单标题下保留非本地化装饰行 `The Gaslamp Ledger`（Grenze 700），英文主标题本身即 blackletter。未启用可选 LXGW WenKai。旧英文衬线文件、import 与许可已删除，契约测试扫描活动脚本并断言无旧字体引用。
+
+**SettingsDialog。** 单例模态挂在 Main，可从主菜单与暂停页打开，打开时当前屏 `process_mode=DISABLED`，遮罩拦截鼠标与游戏输入；打开后 Master 滑块获焦，关闭后焦点回到原按钮（主菜单设置或暂停设置）。左侧装订纸页含：Master／Music／SFX 自绘样式 HSlider（0..1，步长 0.01，显示百分比）；全屏 toggle 按钮；AUTO／中文／English 选项；有确认层的“重置闯关进度”；完成按钮。Esc、`ui_cancel`、手柄 B 关闭；确认层打开时先取消确认。滑块、按钮的 hover／focus／pressed／disabled 用新字体验证；设置页下沿按钮与纸边留 ≥24 px。
+
+**重置确认。** 取消不写盘且焦点回重置按钮。确认调用 `SaveService.reset_progress()`，仅清 `unlocked_level/completed/best_steps`，保留 settings、custom_best_steps、custom_order；状态行显示本地化“已重置”。实机三档矩阵另存中英确认模态截图，自动冒烟验证取消保留 1 完成／7 步，确认后归零且音量、语言、全屏保持。
+
+**全屏与几何。** `AppContext.apply_fullscreen(enabled)` 读取保存字段并启动应用。窗口化进入全屏前记录窗口尺寸和位置；Disable 时先回 `WINDOW_MODE_WINDOWED`，再恢复保存的尺寸与位置。headless 只记录字段（用于逻辑测试），真实窗口由 `--verify-fullscreen` 实测 fullscreen→windowed→size 还原。SettingsDialog 的按钮只调用 `set_fullscreen_setting()`，避免 UI 直接操作 DisplayServer。
+
+**音频。** 见 9.3，启动值 0.8／0.55／0.75 已通过 dB/线性反算、0 静音、非零解除静音测试；固定 1 个 Music player、8 个 SFX voices，`AudioDirector` 注册到 `audio_directors` 组，M3 冒烟在多次路由与模态后断言仍只有同一实例且 BGM playing。
+
+**响应式矩阵。** `--capture-m3=artifacts/m3/screens` 在真实窗口依次将客户区设为 960×540、1280×720、1920×1080，逐一断言 `DisplayServer.window_get_size()` 并切 zh_CN/en；每组合保存主菜单、设置、选关、游戏 HUD、暂停、结算、下一关 7 页，共 42 张，另存 1280×720 中英重置确认 2 张，共 44 张。`canvas_items + expand` 保持 16:9 逻辑布局与比例缩放；矩阵逐张目检并修复了 IM Fell 长标题卡重叠（动态增高）、英文札记三按钮越出暗坞（自动宽度后重排进 508 px）与设置提示对比偏低（改深铜色）。
 
 ## 10. 测试、截图与冒烟方案
 
@@ -408,5 +424,5 @@ M2 审图意见优先于旧样张中拥挤的局部排版；色板面积统计�
 | 3 | 平台 | **首版仅 Windows x64**；Godot 4.6 编辑器直接运行；M6 安装官方 4.6 模板并真实导出。 |
 | 4 | 语言 | **中英双语**，首次按系统语言，手动选择持久化，切换即时生效；M1 起所有界面文字走本地化 key，不写死。 |
 | 5 | 仓库 | 公开 `https://github.com/Gaoza1/sokoban-godot`，分支 `main`，`origin` 已配置并已推送 M0；后续每个本地提交可推送并最终核对远程。 |
-| 6 | 素材与许可 | 美术自绘 SVG／程序生成并记入 CREDITS；音频由入库 Python 脚本合成 WAV（简单音效 + 可循环 BGM）；字体允许随仓库打包 OFL 的 Cinzel／Playfair Display 一类英文标题衬线与 Noto Serif SC，并附许可原文；不打包 Windows 系统字体；外部素材仅限 CC0 且逐项记录；测试只用自建 GDScript headless 运行器，不引入 GUT／gdUnit。 |
+| 6 | 素材与许可 | 美术自绘 SVG／程序生成并记入 CREDITS；音频由入库 Python 脚本合成 WAV；M1 的通用 OFL 字体授权在 M3 细化为最终五款：Grenze Gotisch、IM Fell English SC、IM Fell English、ZCOOL XiaoWei、Noto Serif SC，全部许可原文随字体入库并逐项登记；不打包 Windows 系统字体；外部素材仅限 CC0；测试只用自建 GDScript headless 运行器。旧字体在 M3 被替代并已移除，见 `CREDITS.md`。 |
 | 7 | M1 视觉闸门 | `docs/art/style_frame.png` 必须由真实窗口生成并实际目检中英文数字、按钮四态、棋盘状态、HUD 与结算；爸爸确认样张后才在 M4 批量铺开大型装饰。 |

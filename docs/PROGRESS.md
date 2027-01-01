@@ -457,3 +457,118 @@ RESET_OK root=C:/Users/lenovo/Documents/ChatGPT/推箱子/artifacts/m2/reset_too
 - 结案粒子、翻页／盖印转场、完整雨夜街景仍属 M4；M2 新屏幕只使用现有案卷纸页、暗紫雨夜外层与小面积液态银。
 - 截图在真实 GPU 窗口生成，动态煤气灯／银光会使重拍哈希变化；入库四张与本次 manifest 的哈希一致。测试临时输出仅在 `artifacts/`，Git 忽略。
 - 下一步等爸爸审阅 M2 结果并说“确认，开始 M3”，再接入设置页、三路音量、全屏、手柄／多分辨率等 M3 范围；当前停止。
+
+## 2027-01-01 19:22 +08:00｜M3 字体、设置、音频、手柄与多分辨率
+
+**状态：M3 完成并推送 `main`。下一步只等爸爸说“确认，开始 M4”，当前未实现求解器、正式 30 关、编辑器或导出。**
+
+### 1. 交付与提交
+
+- 实现提交：`392cd76 feat: adopt gothic-victorian typography and complete settings input coverage`。新增/替换字体、设置模态、总线应用、全屏、游戏手柄、测试、M3 矩阵截图驱动；证据文档另提交。
+- 字体终局全部通过 `UiTheme` 角色 token：
+  - display/Logo 英文：Grenze Gotisch variable wght 700 Bold，tracking +1 px。先实际渲染 UnifrakturMaguntia Book 与 Grenze 48/64/80 px 对比，Unifraktur 48 px 笔画偏轻、花体细节降低可读性，按授权回退 Grenze；Unifraktur 只在被忽略的探针目录，没有进入仓库。
+  - heading/button 英文：IM Fell English SC Regular，tracking +1 px。
+  - body/note 英文：IM Fell English Regular，15 至 18 px 三档矩阵清晰，保留；未切 Playfair／Noto 正文替代。
+  - display/Logo 中文：ZCOOL XiaoWei Regular，tracking +3 px，Noto 900 缺字回退；所有大标题无缺字。
+  - 中文 heading/button：Noto Serif SC wght 600；body/note：wght 500；numeric：wght 600，tracking +1 px。
+  - 中文启动与主菜单保留装饰性 blackletter `The Gaslamp Ledger`；英文主标题、章节与大号 `THE CASE IS SEALED` 用 blackletter，按钮／HUD／正文／长句绝不用 blackletter。
+  - 可选 LXGW WenKai 未启用；Noto 承担手记与正文，保持刻本一致。
+- 旧 Cinzel 字体、`.import`、OFL 移出仓库；活动脚本/主题零引用，契约测试断言旧文件不存在且没有旧 `heading_font_for`／`cjk_font()` 别名。
+- `ThemeTokens` 保持 M2 spacing 阶梯，按钮 content margin 左右从 32 增至 40、上下 14，让 IM Fell 字形与铆钉分开；英文选关卡按实际换行高度动态增高；英文札记 Undo／Restart／Language 三按钮在 508 px 暗坞内重新排布，实测右边界 495（≤496）。
+- `AppContext` 使用唯一持久 `AudioDirector`，启动应用保存的 Master／Music／SFX；线性值转 dB，0 静音 -80 dB并解除静音恢复。设置三 HSlider 即时、全屏按钮即时、AUTO／中文／English 即时、二次确认重置只清内置进度。
+- 主菜单与暂停的“设置”启用；编辑器仍灰显 M5；设置打开时原屏 `PROCESS_MODE_DISABLED`，关闭后恢复并归还焦点。
+- 手柄：D-pad/左摇杆四向、A 确认、B 返回、Y 撤销、X 重开、Start 暂停、方向键导航菜单、左右调滑块。键盘鼠标行为保留。
+- 多分辨率矩阵真实窗口 44 张（42 张七页×三档×双语 + 2 张中英重置确认）；`docs/evidence/m3` 入库 6 张代表图，`docs/evidence/m2` 四张旧截图与 `docs/art/style_frame.png` 已用新字体覆盖，仓库当前证据无旧字体。
+
+### 2. 最终命令与输出
+
+```powershell
+$godot = 'C:\Tools\Godot\4.6-stable\Godot_v4.6-stable_win64_console.exe'
+& $godot --headless --path . --import
+& $godot --headless --path . --script res://tests/run_tests.gd
+& $godot --headless --path . -- --smoke-m3
+& $godot --headless --path . -- --smoke --locale=zh_CN
+& $godot --headless --path . -- --smoke --smoke-locale-toggle
+python tools/generate_audio.py --verify
+& $godot --path . --windowed --resolution 1280x720 --position 40,40 -- --verify-fullscreen
+```
+
+```text
+IMPORT_EXIT=0 ISSUES=0
+
+TEST_EXIT=0
+[SUITE] LevelDefinition / RuleEngine / GameSession / ProjectContract / SaveService / AudioAndInput
+[SUMMARY] tests_passed=44 tests_failed=0 assertions_passed=1447 assertions_failed=0
+
+M3_SMOKE_EXIT=0
+APP_CONTEXT_READY levels=3 save_root=.../sokoban_cli_runtime_... language=auto
+MAIN_READY locale=zh_CN route=splash args=["--smoke-m3"]
+GAMEPLAY_READY locale=en level=builtin_001 number=1 best=0 ...
+M3_SMOKE_OK audio_directors=1 music_players=1 sfx_voices=8 master=0.42 music=0.21 sfx=0.63 language=en elapsed_ms=1912
+
+M2_SMOKE_EXIT=0
+M2_SMOKE_OK route=level_select completed=3 best=[7,3,2] transitions=12
+
+LOCALE_EXIT=0
+M2_LOCALE_PERSIST before=zh_CN after=en path=.../save.json
+
+AUDIO_EXIT=0 OK=7
+
+FULLSCREEN_EXIT=0
+M3_FULLSCREEN_OK windowed=true fullscreen=true restored=true size=(1280, 720) position_before=(40, 40)
+```
+
+完整日志在 `artifacts/m3/final/`，忽略入库。测试尾部 3 个 M2 回归冒烟仍实际运行，未删除或放宽旧断言：M2 驱动的唯一更新是把“设置禁用”按 M3 授权改为“设置启用、编辑器仍禁用”，并继续跑完三关、重置、迁移、损坏恢复等全部旧测试。
+
+### 3. M3 自动化覆盖实证
+
+- `ProjectContract :: OFL fonts...`：五款 TTF 文件头、五个 OFL 原文；旧字体与旧许可不存在。
+- `ProjectContract :: M3 typography role tokens...`：Grenze base＋wght700＋tracking、IM Fell SC heading/button＋tracking、IM Fell English body＋Noto fallback、ZCOOL display＋Noto fallback＋tracking、Noto body wght500、button wght600、numeric wght600＋tracking；活动脚本无旧字体与旧函数别名。
+- `AudioAndInput :: three audio buses...`：Master 0.5／Music 0.25 线性与 dB 反算；SFX 0 静音并报告线性 0/-80 dB；Master 0、Music 0、SFX 1.0；1 BGM player、8 SFX voices、Music/SFX 路由。
+- `AudioAndInput :: keyboard and gamepad events...`：D-pad/左摇杆事件描述与 `InputMap.event_is_action` 匹配、Y undo、X restart、Start pause、A/B UI；游戏控制器源码不含 `JOY_*` 原始常量。
+- `--smoke-m3` 不是纯模型：真实 Splash→Menu；D-pad 上/下焦点；手柄 A 打开设置；Master 滑块焦点下 D-pad 右使值增加并即时落盘/dB；0 静音、非零恢复、Music 0.21、SFX 0.63；全屏字段 ON/OFF；英文按钮切换并保持焦点；取消保留完成 1／最佳 7，确认清到 0 且 settings 保留；B 关闭回主菜单设置按钮；新 SaveService 恢复全部设置；继续进游戏用左摇杆右、Y、D-pad 下、X、Start、暂停阻断、A 从暂停打开设置、B 关闭回仍暂停、再 B 恢复；全局仍 1 AudioDirector、BGM playing、voice pool 不变。
+
+### 4. 真实窗口 44 张矩阵
+
+```powershell
+& $godot --path . --windowed --resolution 1280x720 --position 40,40 -- --capture-m3=artifacts/m3/screens
+```
+
+OT/OpenGL 3.3 NVIDIA RTX 4060 Laptop GPU，退出码 0，`M3_CAPTURE_OK dir=... captures=44 expected=44`，日志 WARNING/ERROR=0。实际客户区在每个组合断言为 960×540、1280×720、1920×1080；每档 zh_CN/en 保存 `main_menu`、`settings`、`level_select`、`gameplay_hud`、`pause`、`victory`、`next_level`，再加 1280×720 zh/en `settings_reset_confirm`。
+
+- `artifacts/m3/screens/manifest.json`：9557 字节，SHA-256 `e6353e84c9bf31c983469a885f643838416e2f786b7c9aa495968d35a5789e71`；suite=`m3_settings_input_responsive_matrix`、engine=`4.6-stable (official)`、renderer=`gl_compatibility`、resolutions=3、locales=2、pages=8、captures=44，每条含实际宽高、字节、SHA-256。
+- 44 张全部实际打开目检。最终结论：中文 ZCOOL 大标题、Noto 500/600 正文/标签均完整，标点（，。·…？）、中英混排、数字无缺字；英文 Grenze 仅出现在短标题/Logo/品牌字标，花体清楚但不进入按钮/正文/HUD；IM Fell English SC 按钮/卡片标题/结案大字短标签有古印刷层级且可读；IM Fell English 正文在 15 至 18 px 可读，未出现裁切、溢出、贴边或装饰压字。HUD 数值均 Noto 600，对齐稳定；960×540 缩小后仍可读，1920×1080 清晰；焦点细金线、黄铜三态与禁用态可辨。
+- 实际发现并修复三处：
+  1. IM Fell English SC 较长行高使英文最终卡标题 `TOWER` 与 `LOCKED · NO RECORD YET` 重叠。改用 `Label.get_minimum_size().y` 实测换行高度，卡片动态增高、状态行下移、卡片间距 4，重拍后第三卡标题两行与状态有清楚间隔且纸页底部仍留白。
+  2. content margin 40 后，英文札记 Undo／Restart／中文三按钮总宽 495；初次布局到 517 越出暗坞。改为起点 16、间距 4，右边界 495≤496，`--smoke-m3` 加边界断言；中英三档重拍均在暗坞内。
+  3. Settings 英文提示色偏淡，由 PAPER_EDGE 改 BRASS_DARK；最终三档可读。
+
+### 5. 入库视觉证据
+
+`docs/evidence/m3/` 六张代表图（均来自最终矩阵）：
+
+| 文件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `960x540_zh_CN_main_menu.png` | 435129 | `9aa010962f5a605bcfbb98ac4f878fc510748a43a0dd6139f5c803ead3d004a5` |
+| `1280x720_en_main_menu.png` | 671762 | `29aa91f416cecae7fc0f643d8c333fb712fc133b10aa7b259d1cd848744f5fa1` |
+| `1280x720_en_settings.png` | 660108 | `17db50fdead9ab5ba31299dbfa9553125aa96438a74900423eed8486d86812a7` |
+| `1280x720_en_gameplay_hud.png` | 516096 | `14c07b2f59e1cc9835f726eb8262e835197f958d207b710f7341c0c831d45cdf` |
+| `1920x1080_zh_CN_pause.png` | 1254751 | `853e8bdbf31b9d7340bc6b67e62fa0a7f5c85b9eac1658421401b6a4f7902907` |
+| `1920x1080_en_victory.png` | 1330349 | `212dd09036852d9cdad7409b913ca58d4cd2c225df0044989b4cec5c893bb8df` |
+
+`docs/evidence/m2/` 四张同一界面／进度重拍覆盖：
+
+- `splash_zh.png` 597030 字节，SHA-256 `fe5f637951d2418b73822008e5c372b09ed3a31f38d69026c665fddc87e5de05`
+- `main_menu_zh.png` 662661 字节，SHA-256 `68c4dd492cc8a83794cce8d84080ec92a3ac15b9e0029b475b792c86f286718b`（按 M3 要求设置入口由禁用改为启用）
+- `select_progress_zh.png` 667040 字节，SHA-256 `7e756cce5ec2e003984f19e8198e20c8bb9d35f5142ce0392cea897352f9469a`
+- `victory_record_zh.png` 705829 字节，SHA-256 `d256158b14de7b8cdce64fada09eafaa955e7035435ba2906b779ab3ff35df9e`
+
+`docs/art/style_frame.png` 重拍：1280×720，636317 字节，SHA-256 `70a1fc95522661b83643995a6696c44ff79db81d219e3de1d9024733ab9ebade`。样张色板、HUD、字体卡与按钮四态已展示新角色：Grenze、IM Fell SC、IM Fell English、ZCOOL、Noto numeric；按钮加宽后仍在托盘内，报告纸片三行留白正常。
+
+### 6. 风险、边界与下一步
+
+- 未连接实体 Xbox 手柄；映射和输入上下文由真实 `InputEventJoypadButton`／`InputEventJoypadMotion` 自动验证，硬件握感、死区舒适度需有设备时人工确认。
+- 主菜单专用 BGM 与游戏 BGM 的曲目切换未做，M3 保持同一雨夜华尔兹循环；`FLOW-12` 继续标部分取证。全屏只在当前 1280×720→原生全屏→1280×720 实机验证，未在多种 DPI／多显示器逐一人工切换。
+- 1920×1080 通过 16:9 等比 canvas_items 缩放，布局与 1280 逻辑一致；超宽屏、Windows 高 DPI 缩放缩放人工检查留 M6。
+- M3 仍是三关夹具；正式 30 关、求解器、街景、编辑器、Windows 导出未提前做。
+- 等爸爸审阅后说“确认，开始 M4”，再进入求解器、30 关、四大难度段与雨夜街景；当前停止。

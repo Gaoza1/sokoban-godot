@@ -54,10 +54,10 @@
 
 ## M3 设置与产品化补全（4h）
 
-- [ ] **[1.00h]** 在 M1 案卷 Theme 与生成音频基础上补齐产品控件：Master／Music／SFX 总线接线、HUD／暂停／选关／结算复用、纸页与黄铜铭牌一致性，不重新另起视觉。
-- [ ] **[1.00h]** 实现 `scenes/ui/settings_dialog.tscn` 与控制：主音量／音乐／音效滑块即时生效、全屏切换、语言选择、值持久化；自动测试总线与设置往返。
-- [ ] **[0.75h]** 扩充手柄事件映射与输入上下文测试，验证菜单焦点、按钮 hover／focus／pressed／disabled 主题外观与 BGM 切页不叠音。
-- [ ] **[1.25h]** 运行 960×540、1280×720、1920×1080 与中英文主要页面真实截图，修正溢出／缺字／对比问题，保存 M3 证据并提交 `feat: add settings, responsive polish and input coverage`。
+- [x] **[1.00h]** 完成 M3 字体改版与音频接线：五个 OFL 字体、七类 `UiTheme` 角色 token、旧字体文件与活动引用清理、自定义滑块；Master／Music／SFX 启动应用、0 静音、8 个复用 SFX voices 与单一持久 BGM。
+- [x] **[1.00h]** 实现 `scenes/ui/settings_dialog.tscn` 与控制：三滑块即时生效与持久化、全屏 toggle、AUTO／中文／English、带取消／确认的重置层、完成／Esc／B；主菜单与暂停入口启用，焦点回归；单测与 `--smoke-m3` 覆盖。
+- [x] **[0.75h]** 扩充 joypad D-pad／左摇杆／A／B／X／Y／Start 到 gameplay 与 ui_* 动作；44 项测试含 AudioAndInput 与 TypographyContract；headless 真事件验证菜单焦点、滑块、阻断、跨层返回及单 AudioDirector 不叠音；M2 通关回归通过。
+- [x] **[1.25h]** 运行 960×540、1280×720、1920×1080 × zh／en × 主菜单／设置／选关／HUD／暂停／结算／下一关 42 张，加中英重置确认 2 张；逐张目检并修正英文长标题与札记按钮重叠，重拍最终 44 张、`style_frame.png` 与 M2 四张字体证据，更新文档并提交。
 
 **M3 退出条件：** 主菜单、选关、暂停、设置等完整流程沿用煤气灯案卷主题，中英文与三档分辨率截图通过审图，设置与音频总线测试全绿。
 
